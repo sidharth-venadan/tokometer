@@ -38,7 +38,7 @@ To start Tokometer when you log in, add it in **System Settings → General → 
 
 ## Usage
 
-Click the icon to open the panel on **Sessions**. Switch to **Usage** at the top.
+Click the icon to open the panel on **Sessions**, the first tab. **Usage** is next to it.
 
 ### Usage
 

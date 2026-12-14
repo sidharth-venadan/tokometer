@@ -34,8 +34,8 @@ struct PanelTabs: View {
 
     var body: some View {
         HStack(spacing: 2) {
-            tab(.usage, title: "Usage")
             tab(.sessions, title: "Sessions", badge: waitingCount)
+            tab(.usage, title: "Usage")
         }
         .padding(2)
         .background(RoundedRectangle(cornerRadius: 8).fill(.quaternary.opacity(0.7)))
