@@ -1,8 +1,8 @@
 # Tokometer
 
-A tiny macOS menu bar app that shows how much of your Claude plan you've used: the 5-hour session limit and the weekly limit, with reset times.
+A tiny macOS menu bar app that shows how much of your Claude plan you've used: the 5-hour session limit and the weekly limit, with reset times. It also lists your running Claude Code sessions and flags any that are waiting for you.
 
-- **No login, no tokens, no network.** Tokometer reads the usage that Claude Code already caches on your Mac. The App Sandbox enforces this: the app can read only `~/.claude.json` and has no network access.
+- **No login, no tokens, no network.** Tokometer reads what Claude Code already saves on your Mac. The App Sandbox enforces this: the app can read only `~/.claude.json` and `~/.claude/sessions/`, and has no network access.
 - **Lightweight.** Native SwiftUI, no dependencies. By default it reads the cache only when you open the panel; turn on **Live updates** to refresh every minute.
 
 ## Requirements
@@ -36,13 +36,28 @@ To start Tokometer when you log in, add it in **System Settings → General → 
 
 ## Usage
 
-Click the icon to see:
+Click the icon and choose **Usage** or **Sessions** at the top of the panel.
+
+### Usage
+
 
 - **Current session**: the 5-hour rolling limit
 - **Weekly**: all models, plus per-model limits when your plan has them, named by model (for example, "Weekly · Fable")
 - **Credit allowance** and **Extra usage**: dollar amounts spent against their caps, shown only when your plan has them
 
 Each limit shows the percentage used and when it resets. The tick on each bar marks where you'd be at an even pace: the share of the window that has passed. A fill past the tick means you're using the limit faster than it refills. Bars are green, turn orange at 75% and red at 90%, or at the levels Claude Code reports. A window that resets is shown as unused right away, even before Claude Code refreshes the cache. The menu bar meter points at whichever limit is fullest, including per-model limits. With no data, the meter shows an empty dial and "–".
+
+### Sessions
+
+Every running Claude Code session, with its name, folder and state:
+
+- **Input needed** (orange): Claude is waiting for you, for example to approve a tool or answer a question. These are listed first.
+- **Working** (green): Claude is busy.
+- **Idle** (gray): at the prompt, waiting for your next message.
+
+Each session shows how long it's been in that state. While any session is waiting, the menu bar icon shows a dot and the tab reads "Sessions · 1". The list updates within about a second of a change, whether or not the panel is open. Tokometer can't switch to a session's terminal, so use the name and folder to find it.
+
+### Settings
 
 Settings in the panel:
 
@@ -53,7 +68,9 @@ Settings in the panel:
 
 Claude Code stores your plan usage in `~/.claude.json` (the `cachedUsageUtilization` key) and refreshes it while it runs. Tokometer reads that file each time you open the panel, when your Mac wakes, and every minute if **Live updates** is on. It skips parsing when the file hasn't changed, and keeps the last good numbers if it catches Claude Code mid-write. Nothing is sent anywhere.
 
-Because the numbers come from Claude Code, they're only as fresh as Claude Code's last save, which can lag behind `/usage`. The footer shows when Claude Code saved them and when Tokometer last checked, and warns in orange once they're more than 10 minutes old. The cache format isn't a public API, so a Claude Code update could change it. If that happens, please open an issue.
+For sessions, Claude Code writes a small file for each running session to `~/.claude/sessions/` and updates its status as it works. Tokometer watches that folder, and every 30 seconds drops sessions whose process has ended without removing its file. It opens only the `.json` files there, never the `.key` files beside them, which hold session tokens. The sandbox grants read access to the whole folder, because macOS can't limit it to some file types.
+
+Because the usage numbers come from Claude Code, they're only as fresh as Claude Code's last save, which can lag behind `/usage`. The footer shows when Claude Code saved them and when Tokometer last checked, and warns in orange once they're more than 10 minutes old. Neither format is a public API, so a Claude Code update could change them. If that happens, please open an issue.
 
 ## Troubleshooting
 
@@ -62,6 +79,8 @@ Because the numbers come from Claude Code, they're only as fresh as Claude Code'
 **"Can't Follow a Symlink"**: `~/.claude.json` is a symlink (for example, from a dotfiles manager), and the sandbox lets Tokometer read only the real file at that path.
 
 **"No Usage Yet"**: send a message in Claude Code, then reopen the panel. Usage is only available for Claude subscription plans, not API keys.
+
+**No sessions listed while Claude Code is running**: update Claude Code. Tokometer needs a version that writes `~/.claude/sessions/`.
 
 **The icon doesn't appear**: your menu bar may be full. Quit some menu bar apps, or use a menu bar manager.
 
@@ -77,7 +96,8 @@ DEVELOPER_DIR=/Library/Developer/CommandLineTools make install
 Sources/Tokometer/
   TokometerApp.swift   App entry point and menu bar item
   UsageStore.swift     Loads usage and runs live updates
-  Model/               Reads and parses Claude Code's usage cache
+  SessionStore.swift   Watches the running sessions
+  Model/               Reads and parses Claude Code's usage cache and session files
   Views/               SwiftUI views, formatting and the menu bar icon
 Tests/TokometerTests/  Parser tests (Swift Testing)
 Support/               Info.plist and sandbox entitlements
