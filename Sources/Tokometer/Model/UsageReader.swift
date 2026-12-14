@@ -80,8 +80,9 @@ struct UsageReader {
         let listed = (utilization.limits ?? []).compactMap { entry -> UsageLimit? in
             guard let limit = entry.value, let kind = limit.kind else { return nil }
             return usageLimit(
-                UsageLimit.Kind(kind), percent: limit.percentPrecise ?? limit.percent,
-                resetsAt: limit.resetsAt)
+                UsageLimit.Kind(kind), scope: limit.scope?.model?.displayName,
+                percent: limit.percentPrecise ?? limit.percent, resetsAt: limit.resetsAt,
+                window: limit.group.flatMap(window(forGroup:)))
         }
         let limits =
             listed.isEmpty
@@ -100,16 +101,52 @@ struct UsageReader {
 
         return UsageSnapshot(
             limits: limits,
+            spending: spending(in: utilization),
             updatedAt: cache.fetchedAtMs.map { Date(timeIntervalSince1970: $0 / 1000) },
             thresholds: thresholds)
     }
 
     private static func usageLimit(
-        _ kind: UsageLimit.Kind, percent: Double?, resetsAt: String?
+        _ kind: UsageLimit.Kind, scope: String? = nil, percent: Double?, resetsAt: String?,
+        window: TimeInterval? = nil
     ) -> UsageLimit? {
         guard let percent else { return nil }
+        let scope = scope?.trimmingCharacters(in: .whitespacesAndNewlines)
         return UsageLimit(
-            kind: kind, fraction: percent / 100, resetsAt: resetsAt.flatMap(parseDate))
+            kind: kind, scope: scope?.isEmpty == false ? scope : nil, fraction: percent / 100,
+            resetsAt: resetsAt.flatMap(parseDate), window: window)
+    }
+
+    private static func window(forGroup group: String) -> TimeInterval? {
+        switch group {
+        case "session": UsageLimit.Kind.sessionWindow
+        case "weekly": UsageLimit.Kind.weeklyWindow
+        default: nil
+        }
+    }
+
+    /// The credit allowance and extra usage, each only when the plan has it.
+    private static func spending(in utilization: Utilization) -> [SpendingLimit] {
+        var spending: [SpendingLimit] = []
+        // Named `iguana_necktie` in the cache, in whole dollars.
+        if let credits = utilization.iguanaNecktie, let limit = credits.limitDollars, limit > 0 {
+            spending.append(
+                SpendingLimit(
+                    kind: .allowance, used: credits.usedDollars ?? 0, limit: limit,
+                    currencyCode: "USD", resetsAt: credits.resetsAt.flatMap(parseDate)))
+        }
+        // In minor units, such as cents.
+        if let extra = utilization.extraUsage, extra.isEnabled == true,
+            let limit = extra.monthlyLimit, limit > 0
+        {
+            let places = min(max(extra.decimalPlaces ?? 2, 0), 6)
+            let scale = pow(10, Double(places))
+            spending.append(
+                SpendingLimit(
+                    kind: .extraUsage, used: (extra.usedCredits ?? 0) / scale,
+                    limit: limit / scale, currencyCode: extra.currency ?? "USD", resetsAt: nil))
+        }
+        return spending
     }
 
     /// Parses ISO 8601 timestamps with any number of fractional-second digits.
@@ -167,6 +204,8 @@ private struct Utilization: Decodable {
     let sevenDay: Window?
     let sevenDayOpus: Window?
     let sevenDaySonnet: Window?
+    let iguanaNecktie: Credits?
+    let extraUsage: ExtraUsage?
 
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: Key.self)
@@ -176,6 +215,8 @@ private struct Utilization: Decodable {
         sevenDay = container.lenient(.sevenDay)
         sevenDayOpus = container.lenient(.sevenDayOpus)
         sevenDaySonnet = container.lenient(.sevenDaySonnet)
+        iguanaNecktie = container.lenient(.iguanaNecktie)
+        extraUsage = container.lenient(.extraUsage)
     }
 
     var namedWindows: [(UsageLimit.Kind, Window?)] {
@@ -187,14 +228,58 @@ private struct Utilization: Decodable {
 
     private enum Key: CodingKey {
         case limits, meter, fiveHour, sevenDay, sevenDayOpus, sevenDaySonnet
+        case iguanaNecktie, extraUsage
     }
 }
 
 private struct Limit: Decodable {
     let kind: String?
+    let group: String?
+    let scope: Scope?
     let percent: Double?
     let percentPrecise: Double?
     let resetsAt: String?
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: Key.self)
+        kind = try container.decodeIfPresent(String.self, forKey: .kind)
+        group = container.lenient(.group)
+        scope = container.lenient(.scope)
+        percent = try container.decodeIfPresent(Double.self, forKey: .percent)
+        percentPrecise = try container.decodeIfPresent(Double.self, forKey: .percentPrecise)
+        resetsAt = try container.decodeIfPresent(String.self, forKey: .resetsAt)
+    }
+
+    private enum Key: CodingKey { case kind, group, scope, percent, percentPrecise, resetsAt }
+}
+
+/// What a limit applies to, such as `{"model": {"display_name": "Fable"}}`.
+private struct Scope: Decodable {
+    let model: Model?
+
+    init(from decoder: any Decoder) throws {
+        model = try decoder.container(keyedBy: Key.self).lenient(.model)
+    }
+
+    struct Model: Decodable {
+        let displayName: String?
+    }
+
+    private enum Key: CodingKey { case model }
+}
+
+private struct Credits: Decodable {
+    let limitDollars: Double?
+    let usedDollars: Double?
+    let resetsAt: String?
+}
+
+private struct ExtraUsage: Decodable {
+    let isEnabled: Bool?
+    let monthlyLimit: Double?
+    let usedCredits: Double?
+    let currency: String?
+    let decimalPlaces: Int?
 }
 
 private struct Meter: Decodable {
