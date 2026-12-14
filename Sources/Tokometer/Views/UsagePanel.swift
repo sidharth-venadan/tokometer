@@ -2,22 +2,31 @@ import SwiftUI
 
 struct UsagePanel: View {
     @Bindable var store: UsageStore
+    let sessions: SessionStore
     @Binding var showPercent: Bool
     @State private var refreshes = 0
+    @AppStorage("panelTab") private var tab = Tab.usage
+
+    enum Tab: String {
+        case usage, sessions
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             header
-            content
+            switch tab {
+            case .usage: content
+            case .sessions: SessionList(sessions: sessions.sessions)
+            }
             Divider()
             settings
-            footer
+            if tab == .usage { footer }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .frame(width: 320)
         // The panel window is reused, so reload each time it's shown.
-        .onReceive(panelDidOpen) { _ in store.reload() }
+        .onReceive(panelDidOpen) { _ in reload() }
     }
 
     private let panelDidOpen = NotificationCenter.default
@@ -25,13 +34,18 @@ struct UsagePanel: View {
 
     private var header: some View {
         HStack {
-            Text("Usage")
-                .font(.headline)
+            Picker("View", selection: $tab) {
+                Text("Usage").tag(Tab.usage)
+                Text(sessionsTabTitle).tag(Tab.sessions)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
             Spacer()
             HStack(spacing: 10) {
                 Button {
                     refreshes += 1
-                    store.reload()
+                    reload()
                 } label: {
                     Label("Refresh", systemImage: "arrow.clockwise")
                         .rotationEffect(.degrees(360 * Double(refreshes)))
@@ -50,6 +64,16 @@ struct UsagePanel: View {
             .buttonStyle(.borderless)
             .foregroundStyle(.secondary)
         }
+    }
+
+    /// Such as "Sessions" or, when two need attention, "Sessions · 2".
+    private var sessionsTabTitle: String {
+        sessions.waitingCount > 0 ? "Sessions · \(sessions.waitingCount)" : "Sessions"
+    }
+
+    private func reload() {
+        store.reload()
+        sessions.reload()
     }
 
     @ViewBuilder

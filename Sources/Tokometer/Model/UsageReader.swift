@@ -53,7 +53,7 @@ struct UsageReader {
 
     /// The user's real home folder. In the App Sandbox, `homeDirectoryForCurrentUser`
     /// is the app's container instead.
-    private static var homeDirectory: URL {
+    static var homeDirectory: URL {
         guard let path = getpwuid(getuid())?.pointee.pw_dir else {
             return FileManager.default.homeDirectoryForCurrentUser
         }
@@ -304,7 +304,7 @@ private struct Lenient<Value: Decodable>: Decodable {
 }
 
 extension KeyedDecodingContainer {
-    fileprivate func lenient<T: Decodable>(_ key: Key) -> T? {
+    func lenient<T: Decodable>(_ key: Key) -> T? {
         try? decodeIfPresent(T.self, forKey: key)
     }
 }
