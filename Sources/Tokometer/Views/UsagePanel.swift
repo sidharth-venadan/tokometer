@@ -30,7 +30,6 @@ struct UsagePanel: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .frame(width: 320)
-        .tint(.tokometerGreen)
         // The panel window is reused, so reload each time it's shown.
         .onReceive(panelDidOpen) { _ in reload() }
     }

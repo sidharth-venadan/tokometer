@@ -55,7 +55,7 @@ private struct SessionRow: View {
             VStack(alignment: .trailing, spacing: 2) {
                 Text(session.state.label)
                     .fontWeight(session.needsAttention ? .medium : .regular)
-                    .foregroundStyle(session.needsAttention ? .orange : .primary)
+                    .foregroundStyle(session.needsAttention ? Color.attention : .primary)
                 if let since = session.since {
                     Text(since.elapsed(until: now))
                         .font(.caption)
@@ -87,8 +87,8 @@ extension ClaudeSession {
 extension ClaudeSession.State {
     fileprivate var color: Color {
         switch self {
-        case .waiting: .orange
-        case .working: .green
+        case .waiting: .attention
+        case .working: .blue
         case .idle, .other: .secondary
         }
     }
