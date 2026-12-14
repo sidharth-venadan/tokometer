@@ -5,9 +5,10 @@ struct UsagePanel: View {
     let sessions: SessionStore
     @Binding var showPercent: Bool
     @State private var refreshes = 0
-    @AppStorage("panelTab") private var tab = Tab.usage
+    /// Opens on Sessions each time, so sessions waiting for the user are seen first.
+    @State private var tab = Tab.sessions
 
-    enum Tab: String {
+    enum Tab {
         case usage, sessions
     }
 
@@ -31,7 +32,10 @@ struct UsagePanel: View {
         .padding(.vertical, 14)
         .frame(width: 320)
         // The panel window is reused, so reload each time it's shown.
-        .onReceive(panelDidOpen) { _ in reload() }
+        .onReceive(panelDidOpen) { _ in
+            tab = .sessions
+            reload()
+        }
     }
 
     private let panelDidOpen = NotificationCenter.default
