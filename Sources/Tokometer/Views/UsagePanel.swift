@@ -152,7 +152,7 @@ struct UsagePanel: View {
                 )
                 .font(.caption)
                 .foregroundStyle(.orange)
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.bottom, 4)
                 .help(
                     "Tokometer can only read the usage Claude Code saves to ~/.claude.json, which can lag behind /usage."

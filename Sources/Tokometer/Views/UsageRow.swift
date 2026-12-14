@@ -7,7 +7,7 @@ struct UsageRow: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
             let pace = limit.pace(at: context.date)
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(limit.title)
                         .fontWeight(.medium)
@@ -45,7 +45,7 @@ struct SpendingRow: View {
     let thresholds: UsageThresholds
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 3) {
             HStack(alignment: .firstTextBaseline) {
                 Text(spending.title)
                     .fontWeight(.medium)
@@ -115,12 +115,12 @@ private struct UsageBar: View {
                 if let pace {
                     Capsule()
                         .fill(.primary.opacity(0.55))
-                        .frame(width: 2, height: 10)
+                        .frame(width: 2)
                         .offset(x: min(max(proxy.size.width * pace - 1, 0), proxy.size.width - 2))
                 }
             }
         }
-        .frame(height: 4)
+        .frame(height: 10)
         .animation(.smooth, value: fraction)
     }
 }
