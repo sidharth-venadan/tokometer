@@ -38,9 +38,9 @@ struct UsageLimit: Identifiable, Equatable {
 
     /// How much of the limit would be used by `now` at an even pace, from 0 to 1.
     ///
-    /// Claude Code reports only when a window ends, but its length is fixed, so its
-    /// start is `resetsAt - window`. `nil` when there's nothing honest to show: no
-    /// reset time or length, a reset that's already due, or a clock before the start.
+    /// A window's length is fixed, so it began at `resetsAt - window`. Returns `nil`
+    /// without a reset time or length, once the reset has passed, or before the
+    /// window began.
     func pace(at now: Date) -> Double? {
         guard let resetsAt, let window, window > 0, now < resetsAt else { return nil }
         let elapsed = now.timeIntervalSince(resetsAt) + window
@@ -51,8 +51,7 @@ struct UsageLimit: Identifiable, Equatable {
 
 extension UsageLimit.Kind {
     static let sessionWindow: TimeInterval = 5 * 3600
-    // Flat seconds, not calendar days: `resetsAt` is an absolute time, so this stays
-    // right across a daylight saving change.
+    // A fixed number of seconds, since `resetsAt` is an absolute instant.
     static let weeklyWindow: TimeInterval = 7 * 86_400
 
     fileprivate var defaultWindow: TimeInterval? {
