@@ -5,6 +5,18 @@ A tiny macOS menu bar app that shows how much of your Claude plan you've used: t
 - **No login, no tokens, no network.** Tokometer reads what Claude Code already saves on your Mac. The App Sandbox enforces this: the app can read only `~/.claude.json` and `~/.claude/sessions/`, and has no network access.
 - **Lightweight.** Native SwiftUI, no dependencies. By default it reads the cache only when you open the panel; turn on **Live updates** to refresh every minute.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/sessions-dark.png">
+    <img src="docs/images/sessions-light.png" width="48%" alt="The Tokometer panel open below its menu bar icon on the Sessions tab, listing four Claude Code sessions: one needs input, two are working and one is idle">
+  </picture>
+  &nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/usage-dark.png">
+    <img src="docs/images/usage-light.png" width="48%" alt="The Tokometer panel open below its menu bar icon on the Usage tab, with bars for the 5-hour session limit, the weekly limit and a per-model weekly limit, and the settings below">
+  </picture>
+</p>
+
 > Tokometer is an independent project and is not affiliated with or endorsed by Anthropic.
 
 ## Requirements
@@ -102,6 +114,7 @@ Sources/Tokometer/
   Model/               Reads and parses Claude Code's usage cache and session files
   Views/               SwiftUI views, formatting and the menu bar icon
 Tests/TokometerTests/  Parser tests (Swift Testing)
+docs/images/           README screenshots
 specs/                 Decisions (ADRs), milestones and the file formats Tokometer reads
 Support/               Info.plist and sandbox entitlements
 Makefile               Build, sign, install and test
