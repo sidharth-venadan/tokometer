@@ -2,18 +2,15 @@ import AppKit
 import SwiftUI
 
 extension Color {
-    /// Marks working sessions: a green that reads clearly on light and dark backgrounds.
     static let working = adaptive(
         light: NSColor(red: 0.1, green: 0.52, blue: 0.24, alpha: 1),
         dark: NSColor(red: 0.2, green: 0.82, blue: 0.4, alpha: 1))
 
-    /// Marks sessions that need the user: an orange that reads clearly as text on
-    /// light and dark backgrounds.
     static let attention = adaptive(
         light: NSColor(red: 0.78, green: 0.36, blue: 0, alpha: 1),
         dark: NSColor(red: 1, green: 0.62, blue: 0.2, alpha: 1))
 
-    /// An orange deep enough for white text on it, for badges.
+    /// Deep enough for white text on it.
     static let attentionFill = Color(red: 0.8, green: 0.38, blue: 0)
 
     private static func adaptive(light: NSColor, dark: NSColor) -> Color {
@@ -24,10 +21,8 @@ extension Color {
     }
 }
 
-/// The Usage and Sessions tabs, filling the panel's width.
 struct PanelTabs: View {
     @Binding var selection: UsagePanel.Tab
-    /// Sessions that need attention, shown as a badge on the Sessions tab.
     let waitingCount: Int
     @Namespace private var namespace
     @Environment(\.colorScheme) private var colorScheme
@@ -70,7 +65,6 @@ struct PanelTabs: View {
     }
 }
 
-/// A number in an orange capsule, such as the count of sessions waiting.
 struct CountBadge: View {
     let count: Int
 

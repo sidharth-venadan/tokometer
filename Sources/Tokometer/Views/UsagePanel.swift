@@ -41,7 +41,6 @@ struct UsagePanel: View {
     private let panelDidOpen = NotificationCenter.default
         .publisher(for: NSWindow.didBecomeKeyNotification)
 
-    /// Status on the left; Refresh and Quit on the right.
     private var bottomBar: some View {
         HStack {
             TimelineView(.periodic(from: .now, by: 30)) { context in
@@ -76,7 +75,6 @@ struct UsagePanel: View {
         .padding(.top, 6)
     }
 
-    /// When usage was updated, or how many sessions are running.
     private func statusText(now: Date) -> String {
         switch tab {
         case .usage:

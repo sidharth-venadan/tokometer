@@ -1,10 +1,8 @@
 import SwiftUI
 
 struct MenuBarLabel: View {
-    /// The usage to show, or `nil` when there's no data.
     let fraction: Double?
     let showPercent: Bool
-    /// How many Claude Code sessions need attention.
     var waitingCount = 0
 
     var body: some View {

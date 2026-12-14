@@ -1,8 +1,6 @@
 import Foundation
 
 extension Double {
-    /// Formats a fraction from 0 to 1 as a whole percentage, such as "42%".
-    ///
     /// Rounds down, so "100%" only appears once the limit is actually reached.
     var percentText: String {
         formatted(.percent.precision(.fractionLength(0)).rounded(rule: .down))

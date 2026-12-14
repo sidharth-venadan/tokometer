@@ -2,17 +2,13 @@ import AppKit
 import CoreServices
 import Observation
 
-/// Keeps the list of running Claude Code sessions current.
-///
-/// Watches `~/.claude/sessions/` for changes, so a session that needs attention
-/// shows within about a second. Also re-checks every 30 seconds, to drop sessions
-/// whose process ended without removing its file.
+/// Re-checks every 30 seconds as well as on file changes, to drop sessions whose
+/// process ended without removing its file.
 @MainActor
 @Observable
 final class SessionStore {
     private(set) var sessions: [ClaudeSession] = []
 
-    /// How many sessions need the user.
     var waitingCount: Int { sessions.count { $0.needsAttention } }
 
     private let reader: SessionReader
@@ -45,15 +41,12 @@ final class SessionStore {
     }
 }
 
-/// Calls back on the main queue when anything in a folder changes, including
-/// files rewritten in place.
 @MainActor
 private final class FolderWatcher {
     // Set once in `init`, then read only by `deinit`.
     nonisolated(unsafe) private var stream: FSEventStreamRef?
     private let onChange: @MainActor () -> Void
 
-    /// `nil` when the folder doesn't exist or can't be watched.
     init?(url: URL, onChange: @escaping @MainActor () -> Void) {
         var isFolder: ObjCBool = false
         guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder),
@@ -74,7 +67,7 @@ private final class FolderWatcher {
             let stream = FSEventStreamCreate(
                 nil, callback, &context, [url.path] as CFArray,
                 FSEventStreamEventId(kFSEventStreamEventIdSinceNow),
-                0.3,  // seconds to coalesce bursts of writes
+                0.3,
                 FSEventStreamCreateFlags(
                     kFSEventStreamCreateFlagFileEvents | kFSEventStreamCreateFlagNoDefer))
         else { return nil }

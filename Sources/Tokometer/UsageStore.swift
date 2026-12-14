@@ -9,7 +9,6 @@ final class UsageStore {
     /// When the cache was last read, whether or not it had changed.
     private(set) var checkedAt: Date?
 
-    /// Re-reads the cache every minute. When off, it's read only when the panel opens.
     var liveUpdates = UserDefaults.standard.bool(forKey: liveUpdatesKey) {
         didSet {
             UserDefaults.standard.set(liveUpdates, forKey: Self.liveUpdatesKey)
@@ -36,7 +35,6 @@ final class UsageStore {
         }
     }
 
-    /// Reads the cache if it changed, then shows it as of now.
     func reload() {
         checkedAt = .now
         do {

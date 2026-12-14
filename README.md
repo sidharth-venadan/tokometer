@@ -100,6 +100,7 @@ Sources/Tokometer/
   Model/               Reads and parses Claude Code's usage cache and session files
   Views/               SwiftUI views, formatting and the menu bar icon
 Tests/TokometerTests/  Parser tests (Swift Testing)
+specs/                 Decisions (ADRs), milestones and the file formats Tokometer reads
 Support/               Info.plist and sandbox entitlements
 Makefile               Build, sign, install and test
 ```

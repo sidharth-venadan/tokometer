@@ -1,24 +1,18 @@
 import Darwin
 import Foundation
 
-/// A running Claude Code session.
 struct ClaudeSession: Identifiable, Equatable {
     enum State: Equatable {
-        /// Claude is working.
         case working
-        /// Claude needs the user, such as to approve a tool or answer a question.
         case waiting(reason: String?)
-        /// At the prompt, waiting for the next message.
         case idle
-        /// A status this version doesn't know, as Claude Code wrote it.
+        /// A status this version doesn't know.
         case other(String)
     }
 
     let id: String
     let pid: pid_t
-    /// The session's title, such as "Fix login redirect", when it has one.
     let name: String?
-    /// The folder Claude Code was started in.
     let folder: String?
     let state: State
     /// When the session entered its current state.
@@ -30,20 +24,13 @@ struct ClaudeSession: Identifiable, Equatable {
     }
 }
 
-/// Reads the sessions Claude Code lists in `~/.claude/sessions/`.
-///
-/// Claude Code writes one `<pid>.json` file there per running session, and keeps
-/// its status up to date. It also keeps `.key` files there, which hold tokens:
-/// those are never opened.
+/// Never opens the `.key` files beside the session files, which hold tokens.
 struct SessionReader {
     var directory = UsageReader.homeDirectory.appendingPathComponent(".claude/sessions")
-    /// Whether the session's process is still the one that wrote the file.
     var isRunning: (pid_t, Date?) -> Bool = ProcessCheck.isRunning
 
-    /// Larger than any real session file, so only something else is refused.
     private static let maxFileSize = 1 << 20
 
-    /// The running sessions, the ones needing attention first. Empty without the folder.
     func read() -> [ClaudeSession] {
         let keys: Set<URLResourceKey> = [.isRegularFileKey, .fileSizeKey]
         let files =
@@ -62,10 +49,7 @@ struct SessionReader {
         return Self.sorted(sessions)
     }
 
-    /// Parses one session file, with the start time of the process that wrote it.
-    ///
-    /// The format isn't a public API: anything unexpected in a field drops only that field,
-    /// but a file without a process ID isn't a session.
+    /// Unreadable fields are dropped, but a file without a process ID isn't a session.
     static func parse(_ data: Data) -> (ClaudeSession, processStart: Date?)? {
         let decoder = JSONDecoder()
         guard let file = try? decoder.decode(SessionFile.self, from: data), let pid = file.pid,
@@ -91,7 +75,6 @@ struct SessionReader {
         return (session, file.procStart.flatMap(parseProcessStart))
     }
 
-    /// Sessions that need attention, then working, then idle; the latest change first.
     static func sorted(_ sessions: [ClaudeSession]) -> [ClaudeSession] {
         func rank(_ state: ClaudeSession.State) -> Int {
             switch state {
@@ -126,10 +109,8 @@ struct SessionReader {
 }
 
 enum ProcessCheck {
-    /// Whether `pid` is running and, when `start` is known, started then.
-    ///
-    /// A crashed session leaves its file behind, and its process ID may be reused,
-    /// so a match on the ID alone isn't enough. Assumes running when it can't tell.
+    /// A crashed session leaves its file behind and its process ID may be reused, so
+    /// the start time must match too. Assumes running when it can't tell.
     static func isRunning(_ pid: pid_t, startedAt start: Date?) -> Bool {
         var info = kinfo_proc()
         var size = MemoryLayout<kinfo_proc>.stride

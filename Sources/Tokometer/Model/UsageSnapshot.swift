@@ -1,11 +1,9 @@
 import Foundation
 
-/// One rate-limit window, such as the 5-hour session or the weekly limit.
 struct UsageLimit: Identifiable, Equatable {
     enum Kind: Hashable {
         case session
         case weekly
-        /// A limit named by Claude Code's identifier for it, such as "weekly_opus".
         case other(String)
     }
 
@@ -15,12 +13,11 @@ struct UsageLimit: Identifiable, Equatable {
     }
 
     let kind: Kind
-    /// The model the limit applies to, such as "Fable", when Claude Code names one.
+    /// The model the limit applies to, such as "Fable".
     let scope: String?
     /// The share of the limit used, from 0 to 1.
     let fraction: Double
     let resetsAt: Date?
-    /// How long the window lasts, when known: 5 hours for a session, 7 days for weekly.
     let window: TimeInterval?
 
     var id: ID { ID(kind: kind, scope: scope) }
@@ -36,11 +33,7 @@ struct UsageLimit: Identifiable, Equatable {
         self.window = window ?? kind.defaultWindow
     }
 
-    /// How much of the limit would be used by `now` at an even pace, from 0 to 1.
-    ///
-    /// A window's length is fixed, so it began at `resetsAt - window`. Returns `nil`
-    /// without a reset time or length, once the reset has passed, or before the
-    /// window began.
+    /// The share of the window elapsed by `now`: where usage would be at an even pace.
     func pace(at now: Date) -> Double? {
         guard let resetsAt, let window, window > 0, now < resetsAt else { return nil }
         let elapsed = now.timeIntervalSince(resetsAt) + window
@@ -51,7 +44,6 @@ struct UsageLimit: Identifiable, Equatable {
 
 extension UsageLimit.Kind {
     static let sessionWindow: TimeInterval = 5 * 3600
-    // A fixed number of seconds, since `resetsAt` is an absolute instant.
     static let weeklyWindow: TimeInterval = 7 * 86_400
 
     fileprivate var defaultWindow: TimeInterval? {
@@ -65,25 +57,20 @@ extension UsageLimit.Kind {
     }
 }
 
-/// A dollar amount that can run out, such as a credit allowance or extra usage.
 struct SpendingLimit: Identifiable, Equatable {
     enum Kind: Hashable {
-        /// Credits included with the plan, which renew.
         case allowance
-        /// Pay-as-you-go usage beyond the plan's limits, up to a monthly cap.
         case extraUsage
     }
 
     let kind: Kind
     let used: Double
     let limit: Double
-    /// An ISO 4217 code, such as "USD".
     let currencyCode: String
     let resetsAt: Date?
 
     var id: Kind { kind }
 
-    /// The share spent, from 0 to 1.
     var fraction: Double { limit > 0 ? min(max(used / limit, 0), 1) : 0 }
 }
 
@@ -96,13 +83,10 @@ struct UsageThresholds: Equatable {
 struct UsageSnapshot: Equatable {
     /// Session first, then weekly limits.
     let limits: [UsageLimit]
-    /// Dollar allowances, shown after the limits. Empty for most plans.
     var spending: [SpendingLimit] = []
-    /// When Claude Code last fetched these numbers, if it recorded that.
     let updatedAt: Date?
     var thresholds = UsageThresholds()
 
-    /// The usage of the fullest limit, including per-model limits.
     var highestFraction: Double? {
         limits.map(\.fraction).max()
     }
