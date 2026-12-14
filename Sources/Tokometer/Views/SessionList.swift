@@ -88,7 +88,7 @@ extension ClaudeSession.State {
     fileprivate var color: Color {
         switch self {
         case .waiting: .attention
-        case .working: .blue
+        case .working: .working
         case .idle, .other: .secondary
         }
     }
