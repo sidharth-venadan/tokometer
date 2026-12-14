@@ -5,44 +5,101 @@ struct UsageRow: View {
     let thresholds: UsageThresholds
 
     var body: some View {
+        TimelineView(.periodic(from: .now, by: 30)) { context in
+            let pace = limit.pace(at: context.date)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(limit.title)
+                        .fontWeight(.medium)
+                    if let subtitle = limit.subtitle {
+                        Text(subtitle)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Text(limit.fraction.percentText)
+                        .fontWeight(.medium)
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                }
+
+                UsageBar(fraction: limit.fraction, thresholds: thresholds, pace: pace)
+                    .help(pace.map(Self.paceHelp) ?? "")
+
+                if let resetsAt = limit.resetsAt {
+                    ResetLine(resetsAt: resetsAt, now: context.date)
+                }
+            }
+            .padding(.vertical, 10)
+            .accessibilityElement(children: .combine)
+            .accessibilityHint(pace.map(Self.paceHelp) ?? "")
+        }
+    }
+
+    private static func paceHelp(_ pace: Double) -> String {
+        "At an even pace, you'd have used \(pace.percentText) by now"
+    }
+}
+
+/// A credit allowance or extra usage, in money rather than a percentage.
+struct SpendingRow: View {
+    let spending: SpendingLimit
+    let thresholds: UsageThresholds
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
-                Text(limit.kind.title)
+                Text(spending.title)
                     .fontWeight(.medium)
-                if let subtitle = limit.kind.subtitle {
-                    Text(subtitle)
-                        .foregroundStyle(.secondary)
-                }
                 Spacer()
-                Text(limit.fraction.percentText)
+                Text("\(money(spending.used)) of \(money(spending.limit))")
                     .fontWeight(.medium)
                     .monospacedDigit()
-                    .contentTransition(.numericText())
             }
 
-            UsageBar(fraction: limit.fraction, thresholds: thresholds)
+            UsageBar(fraction: spending.fraction, thresholds: thresholds, pace: nil)
 
-            if let resetsAt = limit.resetsAt {
+            if let resetsAt = spending.resetsAt {
                 TimelineView(.periodic(from: .now, by: 30)) { context in
-                    HStack {
-                        Text("Resets in \(resetsAt.countdown(from: context.date))")
-                        Spacer()
-                        Text(resetsAt.resetTime(from: context.date))
-                    }
+                    ResetLine(resetsAt: resetsAt, now: context.date)
                 }
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
+            } else if spending.kind == .extraUsage {
+                Text("Monthly cap")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
         .padding(.vertical, 10)
         .accessibilityElement(children: .combine)
+    }
+
+    private func money(_ amount: Double) -> String {
+        amount.formatted(
+            .currency(code: spending.currencyCode)
+                .precision(.fractionLength(amount == amount.rounded() ? 0 : 2)))
+    }
+}
+
+private struct ResetLine: View {
+    let resetsAt: Date
+    let now: Date
+
+    var body: some View {
+        HStack {
+            Text("Resets in \(resetsAt.countdown(from: now))")
+            Spacer()
+            Text(resetsAt.resetTime(from: now))
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .monospacedDigit()
     }
 }
 
 private struct UsageBar: View {
     let fraction: Double
     let thresholds: UsageThresholds
+    /// Where an even pace would put the fill by now, drawn as a tick.
+    let pace: Double?
 
     private var color: Color {
         if fraction >= thresholds.critical { return .red }
@@ -57,6 +114,12 @@ private struct UsageBar: View {
                 Capsule()
                     .fill(color)
                     .frame(width: max(proxy.size.width * fraction, fraction > 0 ? 4 : 0))
+                if let pace {
+                    Capsule()
+                        .fill(.primary.opacity(0.55))
+                        .frame(width: 2, height: 10)
+                        .offset(x: min(max(proxy.size.width * pace - 1, 0), proxy.size.width - 2))
+                }
             }
         }
         .frame(height: 4)
@@ -64,22 +127,39 @@ private struct UsageBar: View {
     }
 }
 
-extension UsageLimit.Kind {
-    fileprivate var title: String {
-        switch self {
-        case .session: "Session"
-        case .weekly: "Weekly"
-        // Such as "weekly_opus" as "Weekly · Opus".
+extension UsageLimit {
+    /// Such as "Session", "Weekly", "Weekly · Fable" or "Weekly · Opus".
+    var title: String {
+        switch kind {
+        case .session: return "Session"
+        case .weekly: return scope.map { "Weekly · \($0)" } ?? "Weekly"
         case .other(let identifier):
-            identifier.split(separator: "_").map(\.capitalized).joined(separator: " · ")
+            let words = identifier.split(separator: "_").map(\.capitalized)
+            guard let scope else { return words.joined(separator: " · ") }
+            let period =
+                switch window {
+                case Kind.sessionWindow: "Session"
+                case Kind.weeklyWindow: "Weekly"
+                default: words.first ?? identifier
+                }
+            return "\(period) · \(scope)"
         }
     }
 
     fileprivate var subtitle: String? {
-        switch self {
+        switch kind {
         case .session: "5-hour window"
-        case .weekly: "All models"
-        case .other: nil
+        case .weekly where scope == nil: "All models"
+        default: nil
+        }
+    }
+}
+
+extension SpendingLimit {
+    fileprivate var title: String {
+        switch kind {
+        case .allowance: "Credit allowance"
+        case .extraUsage: "Extra usage"
         }
     }
 }
