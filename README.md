@@ -2,7 +2,7 @@
 
 A tiny macOS menu bar app that shows how much of your Claude plan you've used: the 5-hour session limit and the weekly limit, with reset times. It also lists your running Claude Code sessions and flags any that are waiting for you.
 
-- **No login, no tokens, no network.** Tokometer reads what Claude Code already saves on your Mac. The App Sandbox enforces this: the app can read only `~/.claude.json` and `~/.claude/sessions/`, and has no network access.
+- **No login, no tokens, no network.** Tokometer reads what Claude Code already saves on your Mac. The App Sandbox enforces this: the app can read only `~/.claude.json` and `~/.claude/sessions/`, has no network access, and can script only iTerm2 and Terminal, to switch to a session's tab.
 - **Lightweight.** Native SwiftUI, no dependencies. By default it reads the cache only when you open the panel; turn on **Live updates** to refresh every minute.
 
 <p align="center">
@@ -67,7 +67,9 @@ Every running Claude Code session, with its name, folder and state:
 - **Working** (green): Claude is busy.
 - **Idle** (gray): at the prompt, waiting for your next message.
 
-Each session shows how long it's been in that state. While any session is waiting, the menu bar icon shows a dot and the Sessions tab shows the count in an orange badge. The list updates within about a second of a change, whether or not the panel is open. Tokometer can't switch to a session's terminal, so use the name and folder to find it.
+Each session shows its folder (relative to your home folder) and how long it's been in that state. Past six sessions, the list scrolls. While any session is waiting, the menu bar icon shows a dot and the Sessions tab shows the count in an orange badge. The list updates within about a second of a change, whether or not the panel is open.
+
+Click a session to jump to it. In iTerm2 and Terminal, Tokometer selects the session's own window and tab; macOS asks once for permission to control each app. Other terminals and editors (Ghostty, Warp, VS Code, …) are brought to the front, but you pick the tab yourself. Sessions inside tmux or over SSH can't be reached.
 
 ### Settings
 
@@ -80,7 +82,7 @@ Settings in the panel:
 
 Claude Code stores your plan usage in `~/.claude.json` (the `cachedUsageUtilization` key) and refreshes it while it runs. Tokometer reads that file each time you open the panel, when your Mac wakes, and every minute if **Live updates** is on. It skips parsing when the file hasn't changed, and keeps the last good numbers if it catches Claude Code mid-write. Nothing is sent anywhere.
 
-For sessions, Claude Code writes a small file for each running session to `~/.claude/sessions/` and updates its status as it works. Tokometer watches that folder, and every 30 seconds drops sessions whose process has ended without removing its file. It opens only the `.json` files there, never the `.key` files beside them, which hold session tokens. The sandbox grants read access to the whole folder, because macOS can't limit it to some file types.
+For sessions, Claude Code writes a small file for each running session to `~/.claude/sessions/` and updates its status as it works. Tokometer watches that folder, and every 30 seconds drops sessions whose process has ended without removing its file. It opens only the `.json` files there, never the `.key` files beside them, which hold session tokens. The sandbox grants read access to the whole folder, because macOS can't limit it to some file types. To jump to a session, it follows the session's process up to the app it runs in, and asks iTerm2 or Terminal for the tab with the session's TTY.
 
 Because the usage numbers come from Claude Code, they're only as fresh as Claude Code's last save, which can lag behind `/usage`. The footer shows when Claude Code saved them and when Tokometer last checked, and warns in orange once they're more than 10 minutes old. Neither format is a public API, so a Claude Code update could change them. If that happens, please open an issue.
 
@@ -93,6 +95,8 @@ Because the usage numbers come from Claude Code, they're only as fresh as Claude
 **"No Usage Yet"**: send a message in Claude Code, then reopen the panel. Usage is only available for Claude subscription plans, not API keys.
 
 **No sessions listed while Claude Code is running**: update Claude Code. Tokometer needs a version that writes `~/.claude/sessions/`.
+
+**Clicking a session doesn't select its tab**: allow Tokometer under **System Settings → Privacy & Security → Automation**. After rebuilding with `make install`, macOS may ask again.
 
 **The icon doesn't appear**: your menu bar may be full. Quit some menu bar apps, or use a menu bar manager.
 

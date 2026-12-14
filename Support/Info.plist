@@ -24,6 +24,8 @@
     <string>14.0</string>
     <key>LSUIElement</key>
     <true/>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>Tokometer selects the tab a Claude Code session is running in when you click it.</string>
     <key>NSHumanReadableCopyright</key>
     <string>Copyright © 2026 Tokometer contributors. MIT License.</string>
 </dict>
