@@ -40,7 +40,6 @@ struct UsageRow: View {
     }
 }
 
-/// A credit allowance or extra usage, in money rather than a percentage.
 struct SpendingRow: View {
     let spending: SpendingLimit
     let thresholds: UsageThresholds
@@ -98,7 +97,6 @@ private struct ResetLine: View {
 private struct UsageBar: View {
     let fraction: Double
     let thresholds: UsageThresholds
-    /// Where an even pace would put the fill by now, drawn as a tick.
     let pace: Double?
 
     private var color: Color {
@@ -128,7 +126,6 @@ private struct UsageBar: View {
 }
 
 extension UsageLimit {
-    /// Such as "Session", "Weekly", "Weekly · Fable" or "Weekly · Opus".
     var title: String {
         switch kind {
         case .session: return "Session"

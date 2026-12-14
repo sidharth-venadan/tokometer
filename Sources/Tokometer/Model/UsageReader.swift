@@ -7,10 +7,6 @@ enum UsageReaderError: Error {
     case noUsageData
 }
 
-/// Reads the plan usage that Claude Code caches in `~/.claude.json`.
-///
-/// Claude Code refreshes this cache while it runs, so reading it needs no
-/// credentials and no network access.
 struct UsageReader {
     /// One version of the file, so an unchanged file isn't parsed again.
     struct Version: Equatable {
@@ -22,7 +18,6 @@ struct UsageReader {
 
     var url = homeDirectory.appendingPathComponent(".claude.json")
 
-    /// Far larger than any real config, so only something that isn't one is refused.
     private static let maxFileSize: off_t = 64 << 20
 
     /// Reads the usage, or returns `nil` when the file is still at `version`.
@@ -60,10 +55,7 @@ struct UsageReader {
         return URL(fileURLWithPath: String(cString: path), isDirectory: true)
     }
 
-    /// Parses the contents of `~/.claude.json`.
-    ///
-    /// The format isn't a public API, so anything unexpected in one field
-    /// drops only that field.
+    /// The format isn't a public API, so anything unexpected in one field drops only that field.
     static func parse(_ data: Data) throws(UsageReaderError) -> UsageSnapshot {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
@@ -125,7 +117,6 @@ struct UsageReader {
         }
     }
 
-    /// The credit allowance and extra usage, each only when the plan has it.
     private static func spending(in utilization: Utilization) -> [SpendingLimit] {
         var spending: [SpendingLimit] = []
         // Named `iguana_necktie` in the cache, in whole dollars.
@@ -168,7 +159,6 @@ extension UsageReader.Version {
 }
 
 extension UsageLimit.Kind {
-    /// The kind for Claude Code's identifier, such as "session" or "weekly_all".
     fileprivate init(_ identifier: String) {
         switch identifier {
         case "session": self = .session

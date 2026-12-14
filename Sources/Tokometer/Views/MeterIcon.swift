@@ -1,15 +1,7 @@
 import AppKit
 
-/// A menu bar gauge whose needle points at a usage level.
 enum MeterIcon {
-    /// Draws the gauge as a template image.
-    ///
-    /// - Parameters:
-    ///   - size: The width and height of the image, in points.
-    ///   - level: The needle position, from 0 (empty) to 1 (full), or `nil` for
-    ///     no needle when there's no data.
-    ///   - badge: Whether to draw a dot in the top-right corner, such as when a
-    ///     session needs attention.
+    /// `level` runs from 0 to 1; `nil` draws no needle.
     static func image(size: CGFloat, level: Double?, badge: Bool = false) -> NSImage {
         let image = NSImage(size: NSSize(width: size, height: size), flipped: false) { _ in
             NSColor.black.set()
@@ -58,8 +50,7 @@ enum MeterIcon {
         NSBezierPath(ovalIn: pivot).fill()
     }
 
-    /// A dot in the top-right corner, with a gap cut around it so it stays
-    /// distinct where it overlaps the dial.
+    /// The gap keeps the dot distinct where it overlaps the dial.
     private static func drawBadge(size: CGFloat) {
         let radius = size * 0.19
         let center = CGPoint(x: size - radius, y: size - radius)

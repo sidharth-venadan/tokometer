@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// The running Claude Code sessions, the ones that need attention first.
 struct SessionList: View {
     let sessions: [ClaudeSession]
 
@@ -71,12 +70,11 @@ private struct SessionRow: View {
 }
 
 extension ClaudeSession {
-    /// The session's name, else its folder's.
     fileprivate var title: String {
         name ?? folder.map { URL(fileURLWithPath: $0).lastPathComponent } ?? "Session \(pid)"
     }
 
-    /// The folder, with the home folder shortened to "~". Hidden when it's the title.
+    /// Hidden when it's already the title.
     fileprivate var displayFolder: String? {
         guard let folder, name != nil else { return nil }
         let home = UsageReader.homeDirectory.path
@@ -93,7 +91,6 @@ extension ClaudeSession.State {
         }
     }
 
-    /// Such as "Working", "Idle" or "Input needed".
     fileprivate var label: String {
         switch self {
         case .working: return "Working"
@@ -106,7 +103,6 @@ extension ClaudeSession.State {
 }
 
 extension Date {
-    /// How long since this date, such as "for 3m" or "for 2h 5m".
     fileprivate func elapsed(until now: Date) -> String {
         let interval = now.timeIntervalSince(self)
         guard interval >= 60 else { return "just now" }
