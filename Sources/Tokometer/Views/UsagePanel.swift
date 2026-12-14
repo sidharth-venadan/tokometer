@@ -13,18 +13,24 @@ struct UsagePanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            header
+            PanelTabs(selection: $tab, waitingCount: sessions.waitingCount)
+                .padding(.bottom, 4)
             switch tab {
-            case .usage: content
-            case .sessions: SessionList(sessions: sessions.sessions)
+            case .usage:
+                content
+                Divider()
+                settings
+                staleWarning
+            case .sessions:
+                SessionList(sessions: sessions.sessions)
             }
             Divider()
-            settings
-            if tab == .usage { footer }
+            bottomBar
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .frame(width: 320)
+        .tint(.tokometerGreen)
         // The panel window is reused, so reload each time it's shown.
         .onReceive(panelDidOpen) { _ in reload() }
     }
@@ -32,17 +38,17 @@ struct UsagePanel: View {
     private let panelDidOpen = NotificationCenter.default
         .publisher(for: NSWindow.didBecomeKeyNotification)
 
-    private var header: some View {
+    /// Status on the left; Refresh and Quit on the right.
+    private var bottomBar: some View {
         HStack {
-            Picker("View", selection: $tab) {
-                Text("Usage").tag(Tab.usage)
-                Text(sessionsTabTitle).tag(Tab.sessions)
+            TimelineView(.periodic(from: .now, by: 30)) { context in
+                Text(statusText(now: context.date))
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
+            .font(.caption)
+            .foregroundStyle(.tertiary)
+            .lineLimit(1)
             Spacer()
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 Button {
                     refreshes += 1
                     reload()
@@ -64,11 +70,19 @@ struct UsagePanel: View {
             .buttonStyle(.borderless)
             .foregroundStyle(.secondary)
         }
+        .padding(.top, 6)
     }
 
-    /// Such as "Sessions" or, when two need attention, "Sessions · 2".
-    private var sessionsTabTitle: String {
-        sessions.waitingCount > 0 ? "Sessions · \(sessions.waitingCount)" : "Sessions"
+    /// When usage was updated, or how many sessions are running.
+    private func statusText(now: Date) -> String {
+        switch tab {
+        case .usage:
+            guard let checkedAt = store.checkedAt else { return "" }
+            return usageStatus(checkedAt: checkedAt, now: now)
+        case .sessions:
+            let count = sessions.sessions.count
+            return count == 1 ? "1 session" : "\(count) sessions"
+        }
     }
 
     private func reload() {
@@ -126,33 +140,27 @@ struct UsagePanel: View {
     }
 
     @ViewBuilder
-    private var footer: some View {
-        if let checkedAt = store.checkedAt {
-            TimelineView(.periodic(from: .now, by: 30)) { context in
-                let updatedAt = store.snapshot?.updatedAt
-                let isStale =
-                    updatedAt.map { context.date.timeIntervalSince($0) > 10 * 60 } ?? false
-                VStack(spacing: 2) {
-                    Text(footerText(checkedAt: checkedAt, now: context.date))
-                    if isStale {
-                        Label(
-                            "May be out of date until Claude Code saves new numbers",
-                            systemImage: "exclamationmark.triangle.fill"
-                        )
-                        .foregroundStyle(.orange)
-                        .help(
-                            "Tokometer can only read the usage Claude Code saves to ~/.claude.json, which can lag behind /usage."
-                        )
-                    }
-                }
+    private var staleWarning: some View {
+        TimelineView(.periodic(from: .now, by: 30)) { context in
+            if let updatedAt = store.snapshot?.updatedAt,
+                context.date.timeIntervalSince(updatedAt) > 10 * 60
+            {
+                Label(
+                    "May be out of date until Claude Code saves new numbers",
+                    systemImage: "exclamationmark.triangle.fill"
+                )
+                .font(.caption)
+                .foregroundStyle(.orange)
+                .frame(maxWidth: .infinity)
+                .padding(.bottom, 4)
+                .help(
+                    "Tokometer can only read the usage Claude Code saves to ~/.claude.json, which can lag behind /usage."
+                )
             }
-            .font(.caption)
-            .foregroundStyle(.tertiary)
-            .frame(maxWidth: .infinity)
         }
     }
 
-    private func footerText(checkedAt: Date, now: Date) -> String {
+    private func usageStatus(checkedAt: Date, now: Date) -> String {
         let checked =
             now.timeIntervalSince(checkedAt) < 60
             ? "just now" : checkedAt.formatted(.relative(presentation: .named))
