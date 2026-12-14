@@ -1,14 +1,15 @@
 # Tokometer
 
-A tiny macOS menu bar app that shows how much of your Claude plan you've used: the 5-hour session limit and the weekly limit, with reset times. It also lists your running Claude Code sessions and flags any that are waiting for you.
+A tiny macOS menu bar app that shows how much of your Claude plan you've used: the 5-hour session limit and the weekly limit, with reset times. It also lists your running Claude Code sessions, flags any that are waiting for you, and takes you to a session's terminal tab in one click.
 
 - **No login, no tokens, no network.** Tokometer reads what Claude Code already saves on your Mac. The App Sandbox enforces this: the app can read only `~/.claude.json` and `~/.claude/sessions/`, has no network access, and can script only iTerm2 and Terminal, to switch to a session's tab.
+- **One click to the right tab.** Click a session to bring up its window and tab in iTerm2 or Terminal.
 - **Lightweight.** Native SwiftUI, no dependencies. By default it reads the cache only when you open the panel; turn on **Live updates** to refresh every minute.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/sessions-dark.png">
-    <img src="docs/images/sessions-light.png" width="48%" alt="The Tokometer panel open below its menu bar icon on the Sessions tab, listing four Claude Code sessions: one needs input, two are working and one is idle">
+    <img src="docs/images/sessions-light.png" width="48%" alt="The Tokometer panel open below its menu bar icon on the Sessions tab, listing four Claude Code sessions, each with its folder, state and an open button: one needs input, two are working and one is idle">
   </picture>
   &nbsp;
   <picture>
@@ -69,7 +70,9 @@ Every running Claude Code session, with its name, folder and state:
 
 Each session shows its folder (relative to your home folder) and how long it's been in that state. Past six sessions, the list scrolls. While any session is waiting, the menu bar icon shows a dot and the Sessions tab shows the count in an orange badge. The list updates within about a second of a change, whether or not the panel is open.
 
-Click a session to jump to it. In iTerm2 and Terminal, Tokometer selects the session's own window and tab; macOS asks once for permission to control each app. Other terminals and editors (Ghostty, Warp, VS Code, …) are brought to the front, but you pick the tab yourself. Sessions inside tmux or over SSH can't be reached.
+#### Jump to a session
+
+Click anywhere on a session's row to jump to it; the button at the end of each row shows it can be clicked. In iTerm2 and Terminal, Tokometer selects the session's own window and tab; macOS asks once for permission to control each app. Other terminals and editors (Ghostty, Warp, VS Code, …) are brought to the front, but you pick the tab yourself. Sessions inside tmux or over SSH can't be reached.
 
 ### Settings
 
