@@ -2,12 +2,14 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <!-- Sandboxed with no network access: the app can only read ~/.claude.json. -->
+    <!-- Sandboxed with no network access. The app can only read ~/.claude.json (usage)
+         and ~/.claude/sessions/ (running sessions), where it opens only .json files. -->
     <key>com.apple.security.app-sandbox</key>
     <true/>
     <key>com.apple.security.temporary-exception.files.home-relative-path.read-only</key>
     <array>
         <string>/.claude.json</string>
+        <string>/.claude/sessions/</string>
     </array>
 </dict>
 </plist>
