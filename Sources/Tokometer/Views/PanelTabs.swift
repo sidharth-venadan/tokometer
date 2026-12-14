@@ -2,17 +2,26 @@ import AppKit
 import SwiftUI
 
 extension Color {
-    /// Marks sessions that need the user: a green that reads clearly as text on
-    /// both light and dark backgrounds.
-    static let attention = Color(
-        nsColor: NSColor(name: nil) { appearance in
-            appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-                ? NSColor(red: 0.2, green: 0.82, blue: 0.4, alpha: 1)
-                : NSColor(red: 0.1, green: 0.52, blue: 0.24, alpha: 1)
-        })
+    /// Marks working sessions: a green that reads clearly on light and dark backgrounds.
+    static let working = adaptive(
+        light: NSColor(red: 0.1, green: 0.52, blue: 0.24, alpha: 1),
+        dark: NSColor(red: 0.2, green: 0.82, blue: 0.4, alpha: 1))
 
-    /// A green deep enough for white text on it, for badges.
-    static let attentionFill = Color(red: 0.13, green: 0.55, blue: 0.27)
+    /// Marks sessions that need the user: an orange that reads clearly as text on
+    /// light and dark backgrounds.
+    static let attention = adaptive(
+        light: NSColor(red: 0.78, green: 0.36, blue: 0, alpha: 1),
+        dark: NSColor(red: 1, green: 0.62, blue: 0.2, alpha: 1))
+
+    /// An orange deep enough for white text on it, for badges.
+    static let attentionFill = Color(red: 0.8, green: 0.38, blue: 0)
+
+    private static func adaptive(light: NSColor, dark: NSColor) -> Color {
+        Color(
+            nsColor: NSColor(name: nil) { appearance in
+                appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light
+            })
+    }
 }
 
 /// The Usage and Sessions tabs, filling the panel's width.
@@ -61,7 +70,7 @@ struct PanelTabs: View {
     }
 }
 
-/// A number in a green capsule, such as the count of sessions waiting.
+/// A number in an orange capsule, such as the count of sessions waiting.
 struct CountBadge: View {
     let count: Int
 
