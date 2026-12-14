@@ -76,6 +76,66 @@ struct UsageReaderTests {
         #expect(snapshot.thresholds == UsageThresholds())
     }
 
+    @Test func namesLimitsByTheirModel() throws {
+        let snapshot = try UsageReader.parse(
+            usage(
+                #"""
+                "limits": [
+                  {"kind": "session", "group": "session", "percent": 10},
+                  {"kind": "weekly_scoped", "group": "weekly", "percent": 30,
+                   "scope": {"model": {"display_name": "Fable"}}},
+                  {"kind": "weekly_scoped", "group": "weekly", "percent": 5,
+                   "scope": {"model": {"display_name": "Opus"}}},
+                  {"kind": "weekly_odd", "group": 3, "percent": 1, "scope": "everything"}
+                ]
+                """#))
+
+        #expect(
+            snapshot.limits.map(\.title) == [
+                "Session", "Weekly · Fable", "Weekly · Opus", "Weekly · Odd",
+            ])
+        #expect(Set(snapshot.limits.map(\.id)).count == 4)
+        let week: TimeInterval = 7 * 86_400
+        let windows: [TimeInterval?] = [5 * 3600, week, week, week]
+        #expect(snapshot.limits.map(\.window) == windows)
+    }
+
+    @Test func readsCreditsAndExtraUsage() throws {
+        let snapshot = try UsageReader.parse(
+            usage(
+                #"""
+                "five_hour": {"utilization": 10},
+                "iguana_necktie": {"limit_dollars": 250, "used_dollars": 12.5,
+                                   "resets_at": "2027-01-01T00:00:00Z"},
+                "extra_usage": {"is_enabled": true, "monthly_limit": 5000, "used_credits": 1234,
+                                "currency": "EUR", "decimal_places": 2}
+                """#))
+
+        #expect(
+            snapshot.spending == [
+                SpendingLimit(
+                    kind: .allowance, used: 12.5, limit: 250, currencyCode: "USD",
+                    resetsAt: try Date("2027-01-01T00:00:00Z", strategy: .iso8601)),
+                SpendingLimit(
+                    kind: .extraUsage, used: 12.34, limit: 50, currencyCode: "EUR", resetsAt: nil),
+            ])
+        #expect(snapshot.spending[0].fraction == 0.05)
+        // An allowance that has renewed counts as unspent, like a limit.
+        #expect(snapshot.asOf(Date(timeIntervalSince1970: 1_900_000_000)).spending[0].used == 0)
+    }
+
+    @Test func skipsSpendingThePlanDoesntHave() throws {
+        #expect(try UsageReader.parse(currentFixture).spending.isEmpty)
+        let snapshot = try UsageReader.parse(
+            usage(
+                #"""
+                "five_hour": {"utilization": 10},
+                "iguana_necktie": null,
+                "extra_usage": {"is_enabled": true, "monthly_limit": null, "used_credits": 3}
+                """#))
+        #expect(snapshot.spending.isEmpty)
+    }
+
     @Test(arguments: [
         #"{"theme": "dark"}"#,
         "not json",

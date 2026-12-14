@@ -60,6 +60,10 @@ struct UsagePanel: View {
                     if limit.id != snapshot.limits.first?.id { Divider() }
                     UsageRow(limit: limit, thresholds: snapshot.thresholds)
                 }
+                ForEach(snapshot.spending) { spending in
+                    Divider()
+                    SpendingRow(spending: spending, thresholds: snapshot.thresholds)
+                }
             }
         } else if let error = store.error {
             ContentUnavailableView {

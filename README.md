@@ -39,9 +39,10 @@ To start Tokometer when you log in, add it in **System Settings → General → 
 Click the icon to see:
 
 - **Current session**: the 5-hour rolling limit
-- **Weekly**: all models, plus per-model limits when your plan has them
+- **Weekly**: all models, plus per-model limits when your plan has them, named by model (for example, "Weekly · Fable")
+- **Credit allowance** and **Extra usage**: dollar amounts spent against their caps, shown only when your plan has them
 
-Each limit shows the percentage used and when it resets. Bars are green, turn orange at 75% and red at 90%, or at the levels Claude Code reports. A window that resets is shown as unused right away, even before Claude Code refreshes the cache. The menu bar meter points at whichever limit is fullest, including per-model limits. With no data, the meter shows an empty dial and "–".
+Each limit shows the percentage used and when it resets. The tick on each bar marks where you'd be at an even pace: the share of the window that has passed. A fill past the tick means you're using the limit faster than it refills. Bars are green, turn orange at 75% and red at 90%, or at the levels Claude Code reports. A window that resets is shown as unused right away, even before Claude Code refreshes the cache. The menu bar meter points at whichever limit is fullest, including per-model limits. With no data, the meter shows an empty dial and "–".
 
 Settings in the panel:
 
