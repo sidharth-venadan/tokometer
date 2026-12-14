@@ -1,8 +1,18 @@
+import AppKit
 import SwiftUI
 
 extension Color {
-    /// Tokometer's accent: a green deep enough for white text on it.
-    static let tokometerGreen = Color(red: 0.16, green: 0.55, blue: 0.29)
+    /// Marks sessions that need the user: a green that reads clearly as text on
+    /// both light and dark backgrounds.
+    static let attention = Color(
+        nsColor: NSColor(name: nil) { appearance in
+            appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+                ? NSColor(red: 0.2, green: 0.82, blue: 0.4, alpha: 1)
+                : NSColor(red: 0.1, green: 0.52, blue: 0.24, alpha: 1)
+        })
+
+    /// A green deep enough for white text on it, for badges.
+    static let attentionFill = Color(red: 0.13, green: 0.55, blue: 0.27)
 }
 
 /// The Usage and Sessions tabs, filling the panel's width.
@@ -11,6 +21,7 @@ struct PanelTabs: View {
     /// Sessions that need attention, shown as a badge on the Sessions tab.
     let waitingCount: Int
     @Namespace private var namespace
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         HStack(spacing: 2) {
@@ -33,11 +44,12 @@ struct PanelTabs: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 5)
-            .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+            .foregroundStyle(isSelected ? .primary : .secondary)
             .background {
                 if isSelected {
                     RoundedRectangle(cornerRadius: 6)
-                        .fill(.tint)
+                        .fill(colorScheme == .dark ? Color.white.opacity(0.2) : Color.white)
+                        .shadow(color: .black.opacity(0.15), radius: 1, y: 0.5)
                         .matchedGeometryEffect(id: "selection", in: namespace)
                 }
             }
@@ -49,7 +61,7 @@ struct PanelTabs: View {
     }
 }
 
-/// A number in an orange capsule, such as the count of sessions waiting.
+/// A number in a green capsule, such as the count of sessions waiting.
 struct CountBadge: View {
     let count: Int
 
@@ -60,6 +72,6 @@ struct CountBadge: View {
             .foregroundStyle(.white)
             .padding(.horizontal, 5)
             .frame(minWidth: 16, minHeight: 16)
-            .background(Capsule().fill(.orange))
+            .background(Capsule().fill(Color.attentionFill))
     }
 }

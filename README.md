@@ -51,11 +51,11 @@ Each limit shows the percentage used and when it resets. The tick on each bar ma
 
 Every running Claude Code session, with its name, folder and state:
 
-- **Input needed** (orange): Claude is waiting for you, for example to approve a tool or answer a question. These are listed first.
-- **Working** (green): Claude is busy.
+- **Input needed** (green): Claude is waiting for you, for example to approve a tool or answer a question. These are listed first.
+- **Working** (blue): Claude is busy.
 - **Idle** (gray): at the prompt, waiting for your next message.
 
-Each session shows how long it's been in that state. While any session is waiting, the menu bar icon shows a dot and the tab reads "Sessions · 1". The list updates within about a second of a change, whether or not the panel is open. Tokometer can't switch to a session's terminal, so use the name and folder to find it.
+Each session shows how long it's been in that state. While any session is waiting, the menu bar icon shows a dot and the Sessions tab shows the count in a green badge. The list updates within about a second of a change, whether or not the panel is open. Tokometer can't switch to a session's terminal, so use the name and folder to find it.
 
 ### Settings
 
