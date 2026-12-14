@@ -22,11 +22,15 @@ Open: the spending fields haven't been checked against an account that has them 
 
 Open: confirm FSEvents updates arrive inside the sandbox on a real install.
 
-## M4: Jump to a session — Proposed
+## M4: Jump to a session — Done
 
-A button, or a click on a row, that brings the session's terminal tab to the front.
+Click a session row to bring its terminal tab to the front ([ADR 0007](adr/0007-jump-to-session.md)).
 
 - Find the terminal by walking the process's parents, and the tab by its TTY (`/dev/ttysNNN`).
-- iTerm2 and Terminal.app can select the exact tab through AppleScript. That needs an Apple Events sandbox exception for those two apps and a one-time macOS permission prompt.
-- Other terminals (Ghostty, Warp, VS Code, Cursor) can only be brought to the front.
+- iTerm2 and Terminal.app select the exact tab through AppleScript, after a one-time macOS permission prompt.
+- Other terminals (Ghostty, Warp, VS Code, Cursor) are only brought to the front.
+- Rows show an open button, with the name on its own line above the folder and the status, so long names aren't cut off.
+- The list scrolls past six sessions, so the panel stays on screen.
 - Answering a prompt from Tokometer is out of scope: it would need Claude Code's private peer channel and the `.key` tokens.
+
+Confirmed on a real install: selecting the tab works inside the sandbox with iTerm2.
