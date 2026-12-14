@@ -22,7 +22,7 @@ Open: the spending fields haven't been checked against an account that has them 
 
 Open: confirm FSEvents updates arrive inside the sandbox on a real install.
 
-## M4: Jump to a session — In progress
+## M4: Jump to a session — Done
 
 Click a session row to bring its terminal tab to the front ([ADR 0007](adr/0007-jump-to-session.md)).
 
@@ -33,4 +33,4 @@ Click a session row to bring its terminal tab to the front ([ADR 0007](adr/0007-
 - The list scrolls past six sessions, so the panel stays on screen.
 - Answering a prompt from Tokometer is out of scope: it would need Claude Code's private peer channel and the `.key` tokens.
 
-Open: confirm on a real install that the parent walk and `devname` work inside the sandbox, and that the prompt appears.
+Confirmed on a real install: selecting the tab works inside the sandbox with iTerm2.
