@@ -1,6 +1,9 @@
-# Tokometer
+# Tokometer: a session and usage tracker for Claude Code
 
 A tiny macOS menu bar app that shows how much of your Claude plan you've used: the 5-hour session limit and the weekly limit, with reset times. It also lists your running Claude Code sessions, flags any that are waiting for you, and takes you to a session's terminal tab in one click.
+
+> [!NOTE]
+> **Vibecoded, lightly tested.** Code, notes and docs were written by an AI (Claude) in conversation with the author. Tokometer only reads files and never changes them, so the worst it should do is show wrong numbers: it reads a cache Claude Code doesn't document, and that cache can change without notice. Read what you run. No warranty, no support.
 
 - **No login, no tokens, no network.** Tokometer reads what Claude Code already saves on your Mac. The App Sandbox enforces this: the app can read only `~/.claude.json` and `~/.claude/sessions/`, has no network access, and can script only iTerm2 and Terminal, to switch to a session's tab.
 - **One click to the right tab.** Click a session to bring up its window and tab in iTerm2 or Terminal.
