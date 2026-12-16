@@ -33,7 +33,9 @@ app:
 	rm -rf "$(APP_BUNDLE)"
 	mkdir -p "$(APP_BUNDLE)/Contents/MacOS"
 	cp "$$(swift build -c release --show-bin-path)/$(APP_NAME)" "$(APP_BUNDLE)/Contents/MacOS/"
+	mkdir -p "$(APP_BUNDLE)/Contents/Resources"
 	cp Support/Info.plist "$(APP_BUNDLE)/Contents/"
+	cp Support/AppIcon.icns "$(APP_BUNDLE)/Contents/Resources/"
 	codesign --force --options runtime --entitlements Support/$(APP_NAME).entitlements \
 		--sign - "$(APP_BUNDLE)"
 

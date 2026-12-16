@@ -1,4 +1,10 @@
-# Tokometer: a session and usage tracker for Claude Code
+<p align="center">
+  <img src="docs/images/icon.png" width="128" alt="The Tokometer app icon: a gauge with a needle on a dark rounded square">
+</p>
+
+<h1 align="center">Tokometer</h1>
+
+<p align="center">A session and usage tracker for Claude Code</p>
 
 A tiny macOS menu bar app that shows how much of your Claude plan you've used: the 5-hour session limit and the weekly limit, with reset times. It also lists your running Claude Code sessions, flags any that are waiting for you, and takes you to a session's terminal tab in one click.
 
