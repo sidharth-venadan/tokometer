@@ -81,6 +81,23 @@ struct SessionReaderTests {
         #expect(reader.read().map(\.pid) == [12, 13, 11, 10])
     }
 
+    @Test func skipsPipesLinksAndOversizedFiles() throws {
+        let folder = try temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try session(pid: 10, status: "busy").write(to: folder.appending(path: "10.json"))
+        // A pipe with no writer would block a plain read forever.
+        #expect(mkfifo(folder.appending(path: "11.json").path, 0o600) == 0)
+        try FileManager.default.createSymbolicLink(
+            at: folder.appending(path: "12.json"),
+            withDestinationURL: folder.appending(path: "10.json"))
+        try (session(pid: 13, status: "busy") + Data(repeating: 0x20, count: 1 << 20)).write(
+            to: folder.appending(path: "13.json"))
+
+        let reader = SessionReader(directory: folder) { _, _ in true }
+
+        #expect(reader.read().map(\.pid) == [10])
+    }
+
     @Test func readsNothingWithoutTheFolder() {
         let reader = SessionReader(directory: URL(fileURLWithPath: "/nonexistent/sessions"))
         #expect(reader.read().isEmpty)

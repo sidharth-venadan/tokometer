@@ -14,22 +14,24 @@ enum TerminalFocus {
             NSSound.beep()
             return
         }
-        if let tty = location.tty, let source = script(for: app.bundleIdentifier, tty: tty) {
-            run(source)
+        let source = location.tty.flatMap { script(for: app.bundleIdentifier, tty: $0) }
+        Task {
+            if let source { await run(source) }
+            app.unhide()
+            app.activate()
         }
-        app.unhide()
-        app.activate()
     }
 
     private static func isRegularApp(_ pid: pid_t) -> Bool {
         NSRunningApplication(processIdentifier: pid)?.activationPolicy == .regular
     }
 
-    @discardableResult
-    private static func run(_ source: String) -> Bool {
-        var error: NSDictionary?
-        let result = NSAppleScript(source: source)?.executeAndReturnError(&error)
-        return error == nil && result?.booleanValue == true
+    /// In `osascript`, because `NSAppleScript` runs only on the main thread and would hold
+    /// up the menu while a busy terminal answers. Long enough for the permission prompt.
+    private static func run(_ source: String) async {
+        _ = await ProcessRunner.run(
+            URL(fileURLWithPath: "/usr/bin/osascript"), arguments: ["-e", source],
+            timeout: .seconds(60))
     }
 
     static func script(for bundleID: String?, tty: String) -> String? {

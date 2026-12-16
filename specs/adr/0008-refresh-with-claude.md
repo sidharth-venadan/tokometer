@@ -21,10 +21,10 @@ Option 3. Remove the App Sandbox and run:
 claude -p /usage --no-session-persistence --strict-mcp-config --settings '{"disableAllHooks":true}'
 ```
 
-from the home folder, with stdin, stdout and stderr closed and a 30-second timeout. The flags keep the run out of the Sessions tab and the transcript history, and stop it from starting the user's MCP servers or hooks.
+from the home folder, with stdin, stdout and stderr closed and a 30-second timeout, after which it gets SIGTERM and, 2 seconds later, SIGKILL. The flags keep the run out of the Sessions tab and the transcript history, and stop it from starting the user's MCP servers or hooks.
 
 - It runs when the panel opens, on wake and on each live update, but only when the saved numbers are over 5 minutes old and the last attempt was also over 5 minutes ago. Refresh always runs it.
-- `claude` is looked for in `~/.local/bin`, `~/.claude/local`, `/opt/homebrew/bin` and `/usr/local/bin`, then with `command -v claude` in the user's login shell.
+- `claude` is looked for in `~/.local/bin`, `~/.claude/local`, `/opt/homebrew/bin` and `/usr/local/bin`, then with `command -v claude` in the user's login shell. The path found is kept until it stops being executable, so the shell isn't started on every refresh.
 
 ## Consequences
 

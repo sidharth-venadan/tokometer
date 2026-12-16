@@ -22,6 +22,7 @@ Do both: select the tab in iTerm2 and Terminal, and only bring other terminals t
 
 - macOS asks once per terminal app the first time you click a session in it. If you deny it, the app still comes to the front.
 - Apps signed ad hoc (`make install`) are tracked by their code hash, so the prompt may come back after a rebuild.
+- The script runs in `/usr/bin/osascript` off the main thread, not in `NSAppleScript`, which only runs on the main thread and froze the menu while a busy terminal answered. macOS still asks on Tokometer's behalf, as the app that started it. The terminal comes to the front once the script finishes, or after 60 seconds.
 - Only the kernel's own TTY path goes into the script, and it is checked against `/dev/tty[a-z0-9]+` first.
 - If the TTY can't be named with `devname` inside the sandbox, `/dev/ttysNNN` is built from the device number.
 - Sessions with no app above them, such as those inside tmux or over SSH, can't be reached. The click just beeps.

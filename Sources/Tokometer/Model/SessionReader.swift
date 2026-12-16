@@ -1,7 +1,7 @@
 import Darwin
 import Foundation
 
-struct ClaudeSession: Identifiable, Equatable {
+struct ClaudeSession: Identifiable, Equatable, Sendable {
     enum State: Equatable {
         case working
         case waiting(reason: String?)
@@ -25,22 +25,20 @@ struct ClaudeSession: Identifiable, Equatable {
 }
 
 /// Never opens the `.key` files beside the session files, which hold tokens.
-struct SessionReader {
+struct SessionReader: Sendable {
     var directory = UsageReader.homeDirectory.appendingPathComponent(".claude/sessions")
-    var isRunning: (pid_t, Date?) -> Bool = ProcessCheck.isRunning
+    var isRunning: @Sendable (pid_t, Date?) -> Bool = ProcessCheck.isRunning
 
     private static let maxFileSize = 1 << 20
 
     func read() -> [ClaudeSession] {
-        let keys: Set<URLResourceKey> = [.isRegularFileKey, .fileSizeKey]
         let files =
             (try? FileManager.default.contentsOfDirectory(
-                at: directory, includingPropertiesForKeys: Array(keys))) ?? []
+                at: directory, includingPropertiesForKeys: nil)) ?? []
         let sessions = files.compactMap { url -> ClaudeSession? in
             guard url.pathExtension == "json",
-                let values = try? url.resourceValues(forKeys: keys),
-                values.isRegularFile == true, (values.fileSize ?? 0) <= Self.maxFileSize,
-                let data = try? Data(contentsOf: url),
+                let file = RegularFile(path: url.path, followsLinks: false),
+                let data = file.read(limit: Self.maxFileSize),
                 let (session, processStart) = Self.parse(data),
                 isRunning(session.pid, processStart)
             else { return nil }
@@ -93,14 +91,18 @@ struct SessionReader {
 
     /// Parses a process start time like "Mon Dec 14 08:20:30 2026", in UTC.
     static func parseProcessStart(_ string: String) -> Date? {
+        // Days below 10 may be padded with a space, as in "Dec  4".
+        let words = string.split(separator: " ", omittingEmptySubsequences: true)
+        return processStartFormatter.date(from: words.joined(separator: " "))
+    }
+
+    private static let processStartFormatter = {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = TimeZone(identifier: "UTC")
         formatter.dateFormat = "EEE MMM d HH:mm:ss yyyy"
-        // Days below 10 may be padded with a space, as in "Dec  4".
-        let words = string.split(separator: " ", omittingEmptySubsequences: true)
-        return formatter.date(from: words.joined(separator: " "))
-    }
+        return formatter
+    }()
 
     private static func nonEmpty(_ string: String) -> String? {
         let trimmed = string.trimmingCharacters(in: .whitespacesAndNewlines)

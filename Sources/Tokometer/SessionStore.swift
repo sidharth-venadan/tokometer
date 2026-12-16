@@ -16,6 +16,8 @@ final class SessionStore {
     @ObservationIgnored private var hasRead = false
     @ObservationIgnored private var watcher: FolderWatcher?
     @ObservationIgnored private var timer: Timer?
+    @ObservationIgnored private var isReading = false
+    @ObservationIgnored private var readsAgain = false
 
     init(reader: SessionReader = SessionReader()) {
         self.reader = reader
@@ -33,8 +35,25 @@ final class SessionStore {
         }
     }
 
+    /// Reads off the main thread. Changes that arrive during a read are taken in one more read.
     func reload() {
-        let current = reader.read()
+        guard !isReading else {
+            readsAgain = true
+            return
+        }
+        isReading = true
+        let reader = reader
+        Task {
+            show(await Task.detached { reader.read() }.value)
+            isReading = false
+            if readsAgain {
+                readsAgain = false
+                reload()
+            }
+        }
+    }
+
+    private func show(_ current: [ClaudeSession]) {
         notifier.sessionsChanged(from: hasRead ? sessions : nil, to: current)
         hasRead = true
         if current != sessions { sessions = current }
@@ -61,8 +80,12 @@ private final class FolderWatcher {
         var context = FSEventStreamContext(
             version: 0, info: Unmanaged.passUnretained(self).toOpaque(), retain: nil,
             release: nil, copyDescription: nil)
-        let callback: FSEventStreamCallback = { _, info, _, _, _, _ in
-            guard let info else { return }
+        // Token files change beside the session files but never change what's shown.
+        let callback: FSEventStreamCallback = { _, info, count, paths, _, _ in
+            let paths = paths.assumingMemoryBound(to: UnsafePointer<CChar>.self)
+            guard let info,
+                (0..<count).contains(where: { !String(cString: paths[$0]).hasSuffix(".key") })
+            else { return }
             MainActor.assumeIsolated {
                 Unmanaged<FolderWatcher>.fromOpaque(info).takeUnretainedValue().onChange()
             }
