@@ -18,5 +18,6 @@ Design records for Tokometer. The code says *what* it does; these files say *why
 | [0006](adr/0006-session-liveness.md) | Check a session is alive by process start time | Accepted |
 | [0007](adr/0007-jump-to-session.md) | Jump to a session's tab with Apple Events | Accepted |
 | [0008](adr/0008-refresh-with-claude.md) | Refresh usage by running `claude -p /usage`, outside the sandbox | Accepted |
+| [0009](adr/0009-waiting-notifications.md) | Notify when a session starts waiting, opt-in | Accepted |
 
 To add one, copy the shape of an existing ADR, take the next number and add it to this table. An ADR that's replaced stays, marked *Superseded by NNNN*.

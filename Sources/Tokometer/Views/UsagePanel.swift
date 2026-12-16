@@ -35,6 +35,7 @@ struct UsagePanel: View {
         .onReceive(panelDidOpen) { _ in
             tab = .sessions
             reload()
+            sessions.notifier.checkPermission()
         }
     }
 
@@ -123,6 +124,15 @@ struct UsagePanel: View {
             setting(
                 "Live updates", detail: "Refresh every minute, not only when opened",
                 isOn: $store.liveUpdates)
+            setting(
+                "Notify when a session needs you",
+                detail: "Click the notification to go to its tab",
+                isOn: Bindable(sessions.notifier).isEnabled)
+            if sessions.notifier.isEnabled, sessions.notifier.permissionDenied {
+                warning(
+                    "Notifications are off for Tokometer",
+                    help: "Allow them in System Settings → Notifications → Tokometer.")
+            }
         }
         .padding(.vertical, 10)
     }

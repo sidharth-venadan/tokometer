@@ -35,7 +35,7 @@ Click a session row to bring its terminal tab to the front ([ADR 0007](adr/0007-
 
 Confirmed on a real install: selecting the tab works inside the sandbox with iTerm2.
 
-## M5: Fresh usage — In progress
+## M5: Fresh usage — Done (PR #9)
 
 Claude Code stopped saving usage outside `/usage`, so the panel showed numbers days old ([ADR 0008](adr/0008-refresh-with-claude.md)).
 
@@ -43,4 +43,15 @@ Claude Code stopped saving usage outside `/usage`, so the panel showed numbers d
 - Leave the App Sandbox, which can't run `claude`
 - Show "Updating…" while it runs, and why it failed when it does
 
-Open: confirm on a real install that `claude` is found and that Live updates keep the menu bar current.
+Confirmed on a real install: `claude` is found, and Live updates keep the menu bar current.
+
+## M6: Waiting notifications — Done
+
+A macOS notification when a session starts waiting for you ([ADR 0009](adr/0009-waiting-notifications.md)).
+
+- **Notify when a session needs you** setting, off by default
+- Names the session, with its folder and why it's waiting
+- Clicking it jumps to the session, like clicking its row
+- Removed once the session stops waiting; nothing for sessions already waiting at launch
+
+Confirmed on a real install: the permission prompt appears, notifications arrive, and clicking one selects the session's tab.
