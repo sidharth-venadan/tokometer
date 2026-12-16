@@ -54,4 +54,6 @@ A macOS notification when a session starts waiting for you ([ADR 0009](adr/0009-
 - Clicking it jumps to the session, like clicking its row
 - Removed once the session stops waiting; nothing for sessions already waiting at launch
 
-Open: confirm on a real install that the permission prompt appears and a click reaches the tab.
+Confirmed on a real install: the permission prompt appears and notifications arrive.
+
+Open: confirm that clicking a notification reaches the session's tab.

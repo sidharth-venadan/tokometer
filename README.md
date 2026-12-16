@@ -1,9 +1,9 @@
 # Tokometer: a session and usage tracker for Claude Code
 
-A tiny macOS menu bar app that shows how much of your Claude plan you've used: the 5-hour session limit and the weekly limit, with reset times. It also lists your running Claude Code sessions, flags any that are waiting for you, and takes you to a session's terminal tab in one click.
+A tiny macOS menu bar app that shows how much of your Claude plan you've used: the 5-hour session limit and the weekly limit, with reset times. It also lists your running Claude Code sessions, flags any that are waiting for you, can notify you when one starts waiting, and takes you to a session's terminal tab in one click.
 
 - **No login, no tokens.** Tokometer reads what Claude Code saves on your Mac. To get fresh numbers it runs `claude -p /usage`, so Claude Code makes the request with its own login. Tokometer never reads a token or connects to anything itself.
-- **One click to the right tab.** Click a session to bring up its window and tab in iTerm2 or Terminal.
+- **One click to the right tab.** Click a session, or its notification, to bring up its window and tab in iTerm2 or Terminal.
 - **Lightweight.** Native SwiftUI, no dependencies. By default it updates only when you open the panel; turn on **Live updates** to keep the menu bar current.
 
 <p align="center">
@@ -14,7 +14,7 @@ A tiny macOS menu bar app that shows how much of your Claude plan you've used: t
   &nbsp;
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/usage-dark.png">
-    <img src="docs/images/usage-light.png" width="48%" alt="The Tokometer panel open below its menu bar icon on the Usage tab, with bars for the 5-hour session limit, the weekly limit and a per-model weekly limit, and the settings below">
+    <img src="docs/images/usage-light.png" width="48%" alt="The Tokometer panel open below its menu bar icon on the Usage tab, with bars for the 5-hour session limit, the weekly limit and a per-model weekly limit, and below them the settings for showing the percentage, live updates and session notifications">
   </picture>
 </p>
 

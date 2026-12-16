@@ -13,5 +13,5 @@ Remove them. They weren't kept.
 
 ## Consequences
 
-- No notification permission, and no background reads unless Live updates is on.
+- No notification permission, and no background reads unless Live updates is on. Session notifications later brought the permission back, only when that setting is turned on ([0009](0009-waiting-notifications.md)).
 - If alerts come back, start from the design above: track the highest level announced per limit, reset it when the reset time moves by more than an hour, and record the levels already passed when alerts are first turned on, so no backlog of alerts fires at once.

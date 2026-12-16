@@ -23,3 +23,4 @@ Post a notification through `UNUserNotificationCenter` when a session changes to
 - No new reads or timers.
 - There's no check for whether you're already looking at that tab, so a prompt in the tab you're using still sends a notification.
 - The notification center needs an app bundle, so the notifier leaves it alone when there is none, as in `swift test`.
+- Confirmed on a real install (signed ad hoc by `make install`): the permission prompt appears when the setting is turned on, and notifications arrive.
