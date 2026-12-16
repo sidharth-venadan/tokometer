@@ -25,6 +25,7 @@ final class UsageStore {
     private let reader = UsageReader()
     private let refresher = UsageRefresher()
     @ObservationIgnored private var lastRefresh: Date?
+    @ObservationIgnored private var reads = 0
     /// The last good read, before windows that have reset since are cleared.
     @ObservationIgnored private var lastRead:
         (snapshot: UsageSnapshot, version: UsageReader.Version)?
@@ -45,7 +46,11 @@ final class UsageStore {
     /// Reads the saved numbers, then has Claude Code fetch new ones if they're old, or
     /// always when `force` is set. Failed attempts are also retried only once they're old.
     func refresh(force: Bool = false) {
-        reload()
+        Task { await refreshIfNeeded(force: force) }
+    }
+
+    private func refreshIfNeeded(force: Bool) async {
+        await reload()
         guard !isRefreshing else { return }
         if !force {
             let updatedAt = snapshot?.updatedAt ?? .distantPast
@@ -57,28 +62,35 @@ final class UsageStore {
         }
         isRefreshing = true
         lastRefresh = .now
-        Task {
-            do throws(UsageRefreshError) {
-                try await refresher.refresh()
-                refreshError = nil
-            } catch {
-                refreshError = error
-            }
-            isRefreshing = false
-            reload()
+        do throws(UsageRefreshError) {
+            try await refresher.refresh()
+            refreshError = nil
+        } catch {
+            refreshError = error
         }
+        isRefreshing = false
+        await reload()
     }
 
-    func reload() {
+    /// Reads off the main thread. Only the latest read started is shown.
+    private func reload() async {
+        reads += 1
+        let read = reads
+        let (reader, version) = (reader, lastRead?.version)
+        let result = await Task.detached {
+            Result { () throws(UsageReaderError) in try reader.read(ifChangedFrom: version) }
+        }.value
+        guard read == reads else { return }
+
         checkedAt = .now
-        do {
-            if let read = try reader.read(ifChangedFrom: lastRead?.version) {
-                lastRead = read
-            }
+        switch result {
+        case .success(let new):
+            if let new { lastRead = new }
             error = nil
-        } catch .noUsageData where lastRead != nil {
+        case .failure(.noUsageData) where lastRead != nil:
             // Likely caught Claude Code mid-write: keep the last good numbers.
-        } catch {
+            break
+        case .failure(let error):
             lastRead = nil
             self.error = error
         }

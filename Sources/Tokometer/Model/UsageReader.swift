@@ -16,27 +16,17 @@ struct UsageReader {
 
     var url = homeDirectory.appendingPathComponent(".claude.json")
 
-    private static let maxFileSize: off_t = 64 << 20
+    private static let maxFileSize = 64 << 20
 
     /// Reads the usage, or returns `nil` when the file is still at `version`.
     func read(
         ifChangedFrom version: Version? = nil
     ) throws(UsageReaderError) -> (snapshot: UsageSnapshot, version: Version)? {
-        // Non-blocking, so a pipe or device at this path can't hang the app.
-        let descriptor = open(url.path, O_RDONLY | O_NONBLOCK | O_CLOEXEC)
-        guard descriptor >= 0 else { throw .configNotFound }
-        let file = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
-
-        // Check the opened file itself, so it can't be swapped after the check.
-        var info = stat()
-        guard fstat(descriptor, &info) == 0, info.st_mode & S_IFMT == S_IFREG,
-            info.st_size <= Self.maxFileSize
+        guard let file = RegularFile(path: url.path), file.info.st_size <= Self.maxFileSize
         else { throw .configNotFound }
-
-        let current = Version(info)
+        let current = Version(file.info)
         guard current != version else { return nil }
-        let data: Data
-        do { data = try file.readToEnd() ?? Data() } catch { throw .configNotFound }
+        guard let data = file.read(limit: Self.maxFileSize) else { throw .configNotFound }
         return (try Self.parse(data), current)
     }
 
