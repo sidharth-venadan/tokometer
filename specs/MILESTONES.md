@@ -35,7 +35,7 @@ Click a session row to bring its terminal tab to the front ([ADR 0007](adr/0007-
 
 Confirmed on a real install: selecting the tab works inside the sandbox with iTerm2.
 
-## M5: Fresh usage — In progress
+## M5: Fresh usage — Done (PR #9)
 
 Claude Code stopped saving usage outside `/usage`, so the panel showed numbers days old ([ADR 0008](adr/0008-refresh-with-claude.md)).
 
