@@ -74,12 +74,17 @@ Each session shows its folder (relative to your home folder) and how long it's b
 
 Click anywhere on a session's row to jump to it; the button at the end of each row shows it can be clicked. In iTerm2 and Terminal, Tokometer selects the session's own window and tab; macOS asks once for permission to control each app. Other terminals and editors (Ghostty, Warp, VS Code, …) are brought to the front, but you pick the tab yourself. Sessions inside tmux or over SSH can't be reached.
 
+#### Notifications
+
+Turn on **Notify when a session needs you** and Tokometer shows a macOS notification when a session starts waiting for you, with the session's name and folder. Click the notification to jump to the session, the same as clicking its row. The notification goes away once the session is no longer waiting. Sessions already waiting when Tokometer starts don't send one.
+
 ### Settings
 
 Settings in the panel:
 
 - **Show percentage**: show the number next to the menu bar icon. Off by default.
 - **Live updates**: re-read the numbers every minute, and fetch new ones every 5 minutes, so the menu bar stays current without opening the panel. Off by default.
+- **Notify when a session needs you**: show a notification when a session starts waiting for you. macOS asks for permission the first time. Off by default.
 
 ## How it works
 

@@ -44,3 +44,14 @@ Claude Code stopped saving usage outside `/usage`, so the panel showed numbers d
 - Show "Updating…" while it runs, and why it failed when it does
 
 Open: confirm on a real install that `claude` is found and that Live updates keep the menu bar current.
+
+## M6: Waiting notifications — In review
+
+A macOS notification when a session starts waiting for you ([ADR 0009](adr/0009-waiting-notifications.md)).
+
+- **Notify when a session needs you** setting, off by default
+- Names the session, with its folder and why it's waiting
+- Clicking it jumps to the session, like clicking its row
+- Removed once the session stops waiting; nothing for sessions already waiting at launch
+
+Open: confirm on a real install that the permission prompt appears and a click reaches the tab.

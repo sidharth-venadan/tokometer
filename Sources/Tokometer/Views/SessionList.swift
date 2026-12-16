@@ -144,12 +144,12 @@ private struct SessionRowButton: View {
 }
 
 extension ClaudeSession {
-    fileprivate var title: String {
+    var title: String {
         name ?? folder.map { URL(fileURLWithPath: $0).lastPathComponent } ?? "Session \(pid)"
     }
 
     /// Hidden when it's already the title.
-    fileprivate var displayFolder: String? {
+    var displayFolder: String? {
         guard let folder, name != nil else { return nil }
         let home = UsageReader.homeDirectory.path
         return folder.hasPrefix(home + "/") ? String(folder.dropFirst(home.count + 1)) : folder

@@ -10,8 +10,10 @@ final class SessionStore {
     private(set) var sessions: [ClaudeSession] = []
 
     var waitingCount: Int { sessions.count { $0.needsAttention } }
+    let notifier = SessionNotifier()
 
     private let reader: SessionReader
+    @ObservationIgnored private var hasRead = false
     @ObservationIgnored private var watcher: FolderWatcher?
     @ObservationIgnored private var timer: Timer?
 
@@ -33,6 +35,8 @@ final class SessionStore {
 
     func reload() {
         let current = reader.read()
+        notifier.sessionsChanged(from: hasRead ? sessions : nil, to: current)
+        hasRead = true
         if current != sessions { sessions = current }
         // The folder may not exist until Claude Code first runs.
         if watcher == nil {
