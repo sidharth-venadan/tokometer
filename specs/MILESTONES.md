@@ -13,14 +13,14 @@ Menu bar gauge and panel for the 5-hour session limit and weekly limits, read fr
 
 Open: the spending fields haven't been checked against an account that has them ([FORMATS.md](FORMATS.md#spending)).
 
-## M3: Sessions tab — In review (PR #3)
+## M3: Sessions tab — Done (PR #3)
 
 - Sessions tab, first and open by default, listing running Claude Code sessions ([ADR 0005](adr/0005-session-status-from-files.md))
 - Waiting sessions in orange, working in green, idle in gray
 - Badge on the menu bar icon and a count on the tab while any session is waiting
 - Live updates via FSEvents, with a 30-second check for ended sessions ([ADR 0006](adr/0006-session-liveness.md))
 
-Open: confirm FSEvents updates arrive inside the sandbox on a real install.
+Confirmed on a real install: the list follows sessions as they start, change status and end.
 
 ## M4: Jump to a session — Done
 
@@ -33,7 +33,7 @@ Click a session row to bring its terminal tab to the front ([ADR 0007](adr/0007-
 - The list scrolls past six sessions, so the panel stays on screen.
 - Answering a prompt from Tokometer is out of scope: it would need Claude Code's private peer channel and the `.key` tokens.
 
-Confirmed on a real install: selecting the tab works inside the sandbox with iTerm2.
+Confirmed on a real install: selecting the tab works with iTerm2, first inside the sandbox and again after [ADR 0008](adr/0008-refresh-with-claude.md) left it.
 
 ## M5: Fresh usage — Done (PR #9)
 
@@ -55,3 +55,17 @@ A macOS notification when a session starts waiting for you ([ADR 0009](adr/0009-
 - Removed once the session stops waiting; nothing for sessions already waiting at launch
 
 Confirmed on a real install: the permission prompt appears, notifications arrive, and clicking one selects the session's tab.
+
+## M7: Review fixes — Done (PR #11, #12, #13)
+
+A code review by five reviewers, each covering security, design patterns, architecture, performance or maintainability.
+
+- File reads, refreshes and jumping to a session run off the main thread, so a large `~/.claude.json` or a busy terminal can't freeze the menu ([ADR 0007](adr/0007-jump-to-session.md))
+- Session files are checked after opening and read up to a limit, so a pipe or a growing file can't hang the app
+- A refresh that outlives its timeout gets SIGTERM, then SIGKILL, and the path to `claude` is kept ([ADR 0008](adr/0008-refresh-with-claude.md))
+- Notification text drops control characters and direction overrides, and is cut to 100 characters ([ADR 0009](adr/0009-waiting-notifications.md))
+- Separate errors for an unreadable `~/.claude.json` and for a `claude` that can't be started
+- Fewer menu bar redraws, and shared code moved into its own files
+- CI runs lint, tests and the app build on every pull request
+
+Skipped: checking that a session's process is `claude`. Process names vary (`claude`, or the version such as `2.1.348`), and anyone who can forge a session file can also copy its start time.

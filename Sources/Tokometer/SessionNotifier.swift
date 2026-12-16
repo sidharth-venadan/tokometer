@@ -97,8 +97,14 @@ final class SessionNotifier: NSObject {
 
     /// Picks up a change made in System Settings.
     func checkPermission() {
-        guard isEnabled, let center else { return }
-        updatePermission { await center.notificationSettings().authorizationStatus == .denied }
+        guard isEnabled, center != nil else { return }
+        updatePermission { await Self.isDenied() }
+    }
+
+    /// Off the main actor, since older SDKs don't mark the settings `Sendable`.
+    nonisolated private static func isDenied() async -> Bool {
+        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+            == .denied
     }
 
     private func requestPermission() {

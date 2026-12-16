@@ -19,7 +19,7 @@ Read the session files. No hooks and no setup.
 ## Consequences
 
 - Works as soon as the app is installed.
-- Needs read access to `~/.claude/sessions/` ([0002](0002-app-sandbox.md)).
+- Needs read access to `~/.claude/sessions/`. That was a sandbox exception in [0002](0002-app-sandbox.md); since [0008](0008-refresh-with-claude.md) left the sandbox, only the code keeps the reads to `.json` files.
 - Any `waiting` status counts as needing the user, whatever the reason, because only `input needed` has been seen.
 - The format isn't public ([FORMATS.md](../FORMATS.md)). If it changes, hooks are the fallback.
 - Changes are picked up with FSEvents, using per-file events, so files rewritten in place are caught.

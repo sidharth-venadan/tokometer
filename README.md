@@ -103,7 +103,9 @@ The footer shows when Claude Code saved the numbers and when Tokometer last chec
 
 **"No Usage Yet"**: sign in to Claude Code with `claude`, then click Refresh. Usage is only available for Claude subscription plans, not API keys.
 
-**"Can't find Claude Code to update usage"**: Tokometer looks for `claude` in `~/.local/bin`, `/opt/homebrew/bin` and `/usr/local/bin`, then asks your login shell. If yours is elsewhere, link it into `~/.local/bin`.
+**"Can't Read Claude Code's Settings"**: `~/.claude.json` is there but Tokometer can't open it. Check that it's a file you can read, such as with `ls -l ~/.claude.json`.
+
+**"Can't find Claude Code to update usage"**: Tokometer looks for `claude` in `~/.local/bin`, `~/.claude/local`, `/opt/homebrew/bin` and `/usr/local/bin`, then asks your login shell. If yours is elsewhere, link it into `~/.local/bin`.
 
 **"Claude Code couldn't update usage"**: run `claude -p /usage` in a terminal to see why; usually Claude Code needs you to sign in again.
 
@@ -123,21 +125,25 @@ DEVELOPER_DIR=/Library/Developer/CommandLineTools make install
 
 ```
 Sources/Tokometer/
-  TokometerApp.swift   App entry point and menu bar item
-  UsageStore.swift     Loads and refreshes usage, and runs live updates
-  SessionStore.swift   Watches the running sessions
-  Model/               Reads Claude Code's usage cache and session files, and runs claude -p /usage
-  Views/               SwiftUI views, formatting and the menu bar icon
-Tests/TokometerTests/  Parser tests (Swift Testing)
-docs/images/           README screenshots
-specs/                 Decisions (ADRs), milestones and the file formats Tokometer reads
-Support/               Info.plist, entitlements and the app icon
-Makefile               Build, sign, install and test
+  TokometerApp.swift     App entry point and menu bar item
+  UsageStore.swift       Loads and refreshes usage, and runs live updates
+  SessionStore.swift     Watches the running sessions
+  SessionNotifier.swift  Notifies when a session starts waiting
+  TerminalFocus.swift    Brings a session's terminal tab to the front
+  ProcessRunner.swift    Runs claude and osascript off the main thread, with a timeout
+  Model/                 Reads Claude Code's usage cache and session files, and runs claude -p /usage
+  Views/                 SwiftUI views, formatting and the menu bar icon
+Tests/TokometerTests/    Unit tests (Swift Testing)
+.github/workflows/       CI: lint, tests and the app build
+docs/images/             README screenshots
+specs/                   Decisions (ADRs), milestones and the file formats Tokometer reads
+Support/                 Info.plist, entitlements and the app icon
+Makefile                 Build, sign, install and test
 ```
 
 ## Contributing
 
-Issues and pull requests are welcome. The code follows the [Swift API Design Guidelines](https://www.swift.org/documentation/api-design-guidelines/) and is formatted with [swift-format](https://github.com/swiftlang/swift-format) (see `.swift-format`). Before opening a PR, run `make format`, `make lint` and `make test`.
+Issues and pull requests are welcome. The code follows the [Swift API Design Guidelines](https://www.swift.org/documentation/api-design-guidelines/) and is formatted with [swift-format](https://github.com/swiftlang/swift-format) (see `.swift-format`). Before opening a PR, run `make format`, `make lint` and `make test`. CI runs the lint, the tests and the app build on every pull request.
 
 ## License
 

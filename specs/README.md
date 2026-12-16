@@ -16,7 +16,7 @@ Design records for Tokometer. The code says *what* it does; these files say *why
 | [0004](adr/0004-no-usage-alerts.md) | No usage alerts | Accepted |
 | [0005](adr/0005-session-status-from-files.md) | Read session status from `~/.claude/sessions/`, not hooks | Accepted |
 | [0006](adr/0006-session-liveness.md) | Check a session is alive by process start time | Accepted |
-| [0007](adr/0007-jump-to-session.md) | Jump to a session's tab with Apple Events | Accepted |
+| [0007](adr/0007-jump-to-session.md) | Jump to a session's tab with Apple Events | Accepted; sandbox exception superseded by 0008 |
 | [0008](adr/0008-refresh-with-claude.md) | Refresh usage by running `claude -p /usage`, outside the sandbox | Accepted |
 | [0009](adr/0009-waiting-notifications.md) | Notify when a session starts waiting, opt-in | Accepted |
 
