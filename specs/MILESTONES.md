@@ -43,7 +43,7 @@ Claude Code stopped saving usage outside `/usage`, so the panel showed numbers d
 - Leave the App Sandbox, which can't run `claude`
 - Show "Updating…" while it runs, and why it failed when it does
 
-Open: confirm on a real install that `claude` is found and that Live updates keep the menu bar current.
+Confirmed on a real install: `claude` is found, and Live updates keep the menu bar current.
 
 ## M6: Waiting notifications — Done
 
