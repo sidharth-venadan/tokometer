@@ -4,7 +4,7 @@ Neither file is a public API. Both were observed on Claude Code 2.1.346 in Decem
 
 ## `~/.claude.json` → `cachedUsageUtilization`
 
-Claude Code refreshes this while it runs. Tokometer reads it with no credentials and no network.
+Since 2.1.348 at least, Claude Code saves this only when `/usage` runs, so Tokometer runs `claude -p /usage` to refresh it ([ADR 0008](adr/0008-refresh-with-claude.md)). The rest of the file changes far more often, so its modification time says nothing about the usage in it.
 
 | Field | Meaning |
 |---|---|

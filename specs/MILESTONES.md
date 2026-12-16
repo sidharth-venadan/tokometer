@@ -34,3 +34,13 @@ Click a session row to bring its terminal tab to the front ([ADR 0007](adr/0007-
 - Answering a prompt from Tokometer is out of scope: it would need Claude Code's private peer channel and the `.key` tokens.
 
 Confirmed on a real install: selecting the tab works inside the sandbox with iTerm2.
+
+## M5: Fresh usage — In progress
+
+Claude Code stopped saving usage outside `/usage`, so the panel showed numbers days old ([ADR 0008](adr/0008-refresh-with-claude.md)).
+
+- Run `claude -p /usage` when the panel opens and the numbers are over 5 minutes old, and on every Refresh
+- Leave the App Sandbox, which can't run `claude`
+- Show "Updating…" while it runs, and why it failed when it does
+
+Open: confirm on a real install that `claude` is found and that Live updates keep the menu bar current.
