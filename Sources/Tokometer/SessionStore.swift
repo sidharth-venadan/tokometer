@@ -9,7 +9,8 @@ import Observation
 final class SessionStore {
     private(set) var sessions: [ClaudeSession] = []
 
-    var waitingCount: Int { sessions.count { $0.needsAttention } }
+    /// Stored, so views that show only the count don't update on every status change.
+    private(set) var waitingCount = 0
     let notifier = SessionNotifier()
 
     private let reader: SessionReader
@@ -57,6 +58,8 @@ final class SessionStore {
         notifier.sessionsChanged(from: hasRead ? sessions : nil, to: current)
         hasRead = true
         if current != sessions { sessions = current }
+        let waiting = current.count { $0.needsAttention }
+        if waiting != waitingCount { waitingCount = waiting }
         // The folder may not exist until Claude Code first runs.
         if watcher == nil {
             watcher = FolderWatcher(url: reader.directory) { [weak self] in self?.reload() }

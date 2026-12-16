@@ -148,17 +148,29 @@ struct UsageReaderTests {
         }
     }
 
-    @Test(arguments: ["/nonexistent/.claude.json", NSTemporaryDirectory()])
-    func reportsMissingConfigWhenThereIsNoFile(path: String) {
-        let reader = UsageReader(url: URL(fileURLWithPath: path))
+    @Test func reportsMissingConfigWhenThereIsNoFile() {
+        let reader = UsageReader(url: URL(fileURLWithPath: "/nonexistent/.claude.json"))
         #expect(throws: UsageReaderError.configNotFound) { try reader.read() }
+    }
+
+    @Test func reportsAConfigItCantRead() throws {
+        let folder = UsageReader(url: URL(fileURLWithPath: NSTemporaryDirectory()))
+        #expect(throws: UsageReaderError.configUnreadable) { try folder.read() }
+
+        let locked = try temporaryURL()
+        try Data("{}".utf8).write(to: locked)
+        defer { try? FileManager.default.removeItem(at: locked) }
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: locked.path)
+        #expect(throws: UsageReaderError.configUnreadable) {
+            try UsageReader(url: locked).read()
+        }
     }
 
     @Test func refusesAPipeWithoutBlocking() throws {
         let pipe = try temporaryURL()
         #expect(mkfifo(pipe.path, 0o600) == 0)
 
-        #expect(throws: UsageReaderError.configNotFound) {
+        #expect(throws: UsageReaderError.configUnreadable) {
             try UsageReader(url: pipe).read()
         }
     }

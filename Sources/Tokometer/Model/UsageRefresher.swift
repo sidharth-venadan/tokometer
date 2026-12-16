@@ -2,6 +2,7 @@ import Foundation
 
 enum UsageRefreshError: Error, Equatable {
     case claudeNotFound
+    case couldNotLaunch
     case failed(status: Int32)
     case timedOut
 }
@@ -14,7 +15,9 @@ actor UsageRefresher {
     /// Kept so the login shell isn't asked again on every refresh.
     private var claude: URL?
 
-    init(home: URL = UsageReader.homeDirectory, timeout: Duration = .seconds(30)) {
+    static let defaultTimeout: Duration = .seconds(30)
+
+    init(home: URL = UsageReader.homeDirectory, timeout: Duration = defaultTimeout) {
         self.home = home
         self.timeout = timeout
     }
@@ -38,7 +41,7 @@ actor UsageRefresher {
         switch result.status {
         case .exited(0): return
         case .exited(let status): throw .failed(status: status)
-        case .couldNotLaunch: throw .failed(status: -1)
+        case .couldNotLaunch: throw .couldNotLaunch
         case .timedOut: throw .timedOut
         }
     }

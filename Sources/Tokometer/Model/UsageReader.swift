@@ -2,6 +2,8 @@ import Foundation
 
 enum UsageReaderError: Error {
     case configNotFound
+    /// The file is there but can't be opened, or is too large.
+    case configUnreadable
     case noUsageData
 }
 
@@ -22,11 +24,16 @@ struct UsageReader {
     func read(
         ifChangedFrom version: Version? = nil
     ) throws(UsageReaderError) -> (snapshot: UsageSnapshot, version: Version)? {
-        guard let file = RegularFile(path: url.path), file.info.st_size <= Self.maxFileSize
-        else { throw .configNotFound }
+        let file: RegularFile
+        do {
+            file = try RegularFile(path: url.path)
+        } catch {
+            throw error == .missing ? .configNotFound : .configUnreadable
+        }
+        guard file.info.st_size <= Self.maxFileSize else { throw .configUnreadable }
         let current = Version(file.info)
         guard current != version else { return nil }
-        guard let data = file.read(limit: Self.maxFileSize) else { throw .configNotFound }
+        guard let data = file.read(limit: Self.maxFileSize) else { throw .configUnreadable }
         return (try Self.parse(data), current)
     }
 

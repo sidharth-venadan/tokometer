@@ -32,6 +32,16 @@ struct SessionNotifierTests {
         #expect(content.userInfo["sessionID"] as? String == "a")
     }
 
+    @Test func shortensLongText() {
+        let content = SessionNotifier.content(
+            for: session(
+                "a", .waiting(reason: String(repeating: "r", count: 300)),
+                name: String(repeating: "n", count: 300)))
+        #expect(content.title.count == SessionNotifier.maxTextLength)
+        #expect(content.title.hasSuffix("…"))
+        #expect(content.body.count == "Waiting for you: ".count + SessionNotifier.maxTextLength)
+    }
+
     @Test func usesTheFolderWhenUnnamed() {
         let content = SessionNotifier.content(for: session("a", .waiting(reason: nil)))
         #expect(content.title == "app")

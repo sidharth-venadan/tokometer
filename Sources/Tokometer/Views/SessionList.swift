@@ -51,6 +51,9 @@ struct SessionList: View {
                 }
             }
         }
+        .onChange(of: sessions.map(\.id)) { _, ids in
+            rowHeights = rowHeights.filter { ids.contains($0.key) }
+        }
     }
 
     /// Shows half of the next row, so it's clear there's more.
