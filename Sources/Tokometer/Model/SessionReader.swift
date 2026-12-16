@@ -37,7 +37,7 @@ struct SessionReader: Sendable {
                 at: directory, includingPropertiesForKeys: nil)) ?? []
         let sessions = files.compactMap { url -> ClaudeSession? in
             guard url.pathExtension == "json",
-                let file = RegularFile(path: url.path, followsLinks: false),
+                let file = try? RegularFile(path: url.path, followsLinks: false),
                 let data = file.read(limit: Self.maxFileSize),
                 let (session, processStart) = Self.parse(data),
                 isRunning(session.pid, processStart)
@@ -104,10 +104,21 @@ struct SessionReader: Sendable {
         return formatter
     }()
 
-    private static func nonEmpty(_ string: String) -> String? {
-        let trimmed = string.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? nil : trimmed
+    /// Drops control characters and the direction overrides that can make text read
+    /// differently from what it holds, since these strings reach notifications.
+    static func nonEmpty(_ string: String) -> String? {
+        let scalars = string.unicodeScalars.filter {
+            $0.properties.generalCategory != .control && !directionControls.contains($0.value)
+        }
+        let cleaned = String(String.UnicodeScalarView(scalars))
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return cleaned.isEmpty ? nil : cleaned
     }
+
+    private static let directionControls: Set<UInt32> = [
+        0x061C, 0x200E, 0x200F, 0x202A, 0x202B, 0x202C, 0x202D, 0x202E, 0x2066, 0x2067,
+        0x2068, 0x2069,
+    ]
 }
 
 enum ProcessCheck {

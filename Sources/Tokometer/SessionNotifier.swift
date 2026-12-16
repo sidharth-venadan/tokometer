@@ -13,6 +13,7 @@ final class SessionNotifier: NSObject {
             if isEnabled {
                 requestPermission()
             } else {
+                permissionCheck?.cancel()
                 permissionDenied = false
                 center?.removeAllDeliveredNotifications()
             }
@@ -25,6 +26,8 @@ final class SessionNotifier: NSObject {
     nonisolated private static let sessionKey = "sessionID"
     /// Kept so a click can reach a session that has stopped waiting since.
     @ObservationIgnored private var sessions: [ClaudeSession.ID: ClaudeSession] = [:]
+    /// Only the latest check sets `permissionDenied`, so an older answer can't overwrite it.
+    @ObservationIgnored private var permissionCheck: Task<Void, Never>?
 
     /// Nil outside an app bundle, as in tests, where the notification center crashes.
     private var center: UNUserNotificationCenter? {
@@ -68,17 +71,23 @@ final class SessionNotifier: NSObject {
 
     static func content(for session: ClaudeSession) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
-        content.title = session.title
-        if let folder = session.displayFolder { content.subtitle = folder }
+        content.title = shortened(session.title)
+        if let folder = session.displayFolder { content.subtitle = shortened(folder) }
         content.body =
             if case .waiting(let reason?) = session.state {
-                "Waiting for you: \(reason)"
+                "Waiting for you: \(shortened(reason))"
             } else {
                 "Waiting for you"
             }
         content.sound = .default
         content.userInfo = [sessionKey: session.id]
         return content
+    }
+
+    static let maxTextLength = 100
+
+    private static func shortened(_ text: String) -> String {
+        text.count > maxTextLength ? text.prefix(maxTextLength - 1) + "…" : text
     }
 
     private func request(for session: ClaudeSession) -> UNNotificationRequest {
@@ -90,18 +99,21 @@ final class SessionNotifier: NSObject {
     /// Picks up a change made in System Settings.
     func checkPermission() {
         guard isEnabled, let center else { return }
-        Task {
-            let status = await center.notificationSettings().authorizationStatus
-            permissionDenied = status == .denied
-        }
+        updatePermission { await center.notificationSettings().authorizationStatus == .denied }
     }
 
     private func requestPermission() {
         guard let center else { return }
-        Task {
-            let granted =
-                (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
-            permissionDenied = !granted
+        updatePermission {
+            !((try? await center.requestAuthorization(options: [.alert, .sound])) ?? false)
+        }
+    }
+
+    private func updatePermission(_ isDenied: @escaping @MainActor () async -> Bool) {
+        permissionCheck?.cancel()
+        permissionCheck = Task {
+            let denied = await isDenied()
+            if !Task.isCancelled { permissionDenied = denied }
         }
     }
 }

@@ -21,6 +21,7 @@ Post a notification through `UNUserNotificationCenter` when a session changes to
 
 - Notification permission is asked for only when the setting is turned on. If it's denied, the panel says so under the setting; this is checked again each time the panel opens.
 - No new reads or timers.
+- The session name, folder and waiting reason come from files any local process can write, so control characters and text-direction overrides are dropped when they're read, and each is cut to 100 characters in a notification.
 - There's no check for whether you're already looking at that tab, so a prompt in the tab you're using still sends a notification.
 - The notification center needs an app bundle, so the notifier leaves it alone when there is none, as in `swift test`.
 - Confirmed on a real install (signed ad hoc by `make install`): the permission prompt appears when the setting is turned on, notifications arrive, and clicking one selects the session's tab.

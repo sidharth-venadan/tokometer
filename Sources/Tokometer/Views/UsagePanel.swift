@@ -7,6 +7,7 @@ struct UsagePanel: View {
     @State private var refreshes = 0
     /// Opens on Sessions each time, so sessions waiting for the user are seen first.
     @State private var tab = Tab.sessions
+    @State private var window: ObjectIdentifier?
 
     enum Tab {
         case usage, sessions
@@ -31,8 +32,12 @@ struct UsagePanel: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .frame(width: 320)
+        .background(WindowReader { window = $0.map(ObjectIdentifier.init) })
         // The panel window is reused, so reload each time it's shown.
-        .onReceive(panelDidOpen) { _ in
+        .onReceive(panelDidOpen) { notification in
+            guard let window,
+                (notification.object as AnyObject?).map(ObjectIdentifier.init) == window
+            else { return }
             tab = .sessions
             reload()
             sessions.notifier.checkPermission()
@@ -186,10 +191,36 @@ struct UsagePanel: View {
     }
 }
 
+/// Reports the window a view is in.
+private struct WindowReader: NSViewRepresentable {
+    let onChange: (NSWindow?) -> Void
+
+    func makeNSView(context: Context) -> NSView { View(onChange: onChange) }
+    func updateNSView(_ view: NSView, context: Context) {}
+
+    private final class View: NSView {
+        let onChange: (NSWindow?) -> Void
+
+        init(onChange: @escaping (NSWindow?) -> Void) {
+            self.onChange = onChange
+            super.init(frame: .zero)
+        }
+
+        required init?(coder: NSCoder) { nil }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            // Not during SwiftUI's own update of the view.
+            DispatchQueue.main.async { [weak self] in self?.onChange(self?.window) }
+        }
+    }
+}
+
 extension UsageReaderError {
     fileprivate var title: String {
         switch self {
         case .configNotFound: "Claude Code Not Found"
+        case .configUnreadable: "Can't Read Claude Code's Settings"
         case .noUsageData: "No Usage Yet"
         }
     }
@@ -197,6 +228,8 @@ extension UsageReaderError {
     fileprivate var message: String {
         switch self {
         case .configNotFound: "Install Claude Code and sign in with a Claude subscription."
+        case .configUnreadable:
+            "Tokometer couldn't open ~/.claude.json. Check that you can read it."
         case .noUsageData: "Sign in to Claude Code with a Claude subscription, then refresh."
         }
     }
@@ -206,7 +239,7 @@ extension UsageRefreshError {
     fileprivate var message: String {
         switch self {
         case .claudeNotFound: "Can't find Claude Code to update usage"
-        case .failed, .timedOut: "Claude Code couldn't update usage"
+        case .couldNotLaunch, .failed, .timedOut: "Claude Code couldn't update usage"
         }
     }
 
@@ -214,9 +247,12 @@ extension UsageRefreshError {
         switch self {
         case .claudeNotFound:
             "Tokometer runs `claude -p /usage` to update the numbers. Install Claude Code, or link claude into ~/.local/bin."
+        case .couldNotLaunch:
+            "Tokometer found claude but couldn't start it. Check that it runs in a terminal."
         case .failed(let status):
             "`claude -p /usage` exited with status \(status). Check that Claude Code is signed in."
-        case .timedOut: "`claude -p /usage` took longer than 30 seconds."
+        case .timedOut:
+            "`claude -p /usage` took longer than \(UsageRefresher.defaultTimeout.components.seconds) seconds."
         }
     }
 }

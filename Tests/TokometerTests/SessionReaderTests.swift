@@ -51,6 +51,12 @@ struct SessionReaderTests {
         #expect(SessionReader.parse(Data("not json".utf8)) == nil)
     }
 
+    @Test func dropsControlAndDirectionCharacters() {
+        #expect(SessionReader.nonEmpty("Fix\u{202E}nigol\u{0007}\n") == "Fixnigol")
+        #expect(SessionReader.nonEmpty("\u{200F}\u{0000} ") == nil)
+        #expect(SessionReader.nonEmpty("👩‍💻 ship it") == "👩‍💻 ship it")
+    }
+
     @Test func parsesSpacePaddedProcessStarts() throws {
         #expect(
             SessionReader.parseProcessStart("Fri Dec  4 08:15:41 2026")
