@@ -53,13 +53,14 @@ struct UsagePanel: View {
             HStack(spacing: 12) {
                 Button {
                     refreshes += 1
-                    reload()
+                    store.refresh(force: true)
+                    sessions.reload()
                 } label: {
                     Label("Refresh", systemImage: "arrow.clockwise")
                         .rotationEffect(.degrees(360 * Double(refreshes)))
                         .animation(.easeInOut(duration: 0.6), value: refreshes)
                 }
-                .help("Refresh")
+                .help("Fetch the latest usage from Claude Code")
                 .keyboardShortcut("r")
 
                 Button("Quit Tokometer", systemImage: "power") {
@@ -87,7 +88,7 @@ struct UsagePanel: View {
     }
 
     private func reload() {
-        store.reload()
+        store.refresh()
         sessions.reload()
     }
 
@@ -143,25 +144,29 @@ struct UsagePanel: View {
     @ViewBuilder
     private var staleWarning: some View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
-            if let updatedAt = store.snapshot?.updatedAt,
-                context.date.timeIntervalSince(updatedAt) > 10 * 60
+            if let error = store.refreshError, !store.isRefreshing {
+                warning(error.message, help: error.help)
+            } else if let updatedAt = store.snapshot?.updatedAt,
+                context.date.timeIntervalSince(updatedAt) > 10 * 60, !store.isRefreshing
             {
-                Label(
-                    "May be out of date until Claude Code saves new numbers",
-                    systemImage: "exclamationmark.triangle.fill"
-                )
-                .font(.caption)
-                .foregroundStyle(.orange)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.bottom, 4)
-                .help(
-                    "Tokometer can only read the usage Claude Code saves to ~/.claude.json, which can lag behind /usage."
-                )
+                warning(
+                    "May be out of date",
+                    help: "Click Refresh to have Claude Code fetch the latest numbers.")
             }
         }
     }
 
+    private func warning(_ text: String, help: String) -> some View {
+        Label(text, systemImage: "exclamationmark.triangle.fill")
+            .font(.caption)
+            .foregroundStyle(.orange)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.bottom, 4)
+            .help(help)
+    }
+
     private func usageStatus(checkedAt: Date, now: Date) -> String {
+        if store.isRefreshing { return "Updating…" }
         let checked =
             now.timeIntervalSince(checkedAt) < 60
             ? "just now" : checkedAt.formatted(.relative(presentation: .named))
@@ -175,7 +180,6 @@ extension UsageReaderError {
     fileprivate var title: String {
         switch self {
         case .configNotFound: "Claude Code Not Found"
-        case .configIsSymlink: "Can't Follow a Symlink"
         case .noUsageData: "No Usage Yet"
         }
     }
@@ -183,9 +187,26 @@ extension UsageReaderError {
     fileprivate var message: String {
         switch self {
         case .configNotFound: "Install Claude Code and sign in with a Claude subscription."
-        case .configIsSymlink:
-            "~/.claude.json is a symlink. The sandbox lets Tokometer read only the real file there."
-        case .noUsageData: "Send a message in Claude Code, then check back."
+        case .noUsageData: "Sign in to Claude Code with a Claude subscription, then refresh."
+        }
+    }
+}
+
+extension UsageRefreshError {
+    fileprivate var message: String {
+        switch self {
+        case .claudeNotFound: "Can't find Claude Code to update usage"
+        case .failed, .timedOut: "Claude Code couldn't update usage"
+        }
+    }
+
+    fileprivate var help: String {
+        switch self {
+        case .claudeNotFound:
+            "Tokometer runs `claude -p /usage` to update the numbers. Install Claude Code, or link claude into ~/.local/bin."
+        case .failed(let status):
+            "`claude -p /usage` exited with status \(status). Check that Claude Code is signed in."
+        case .timedOut: "`claude -p /usage` took longer than 30 seconds."
         }
     }
 }

@@ -2,8 +2,6 @@ import Foundation
 
 enum UsageReaderError: Error {
     case configNotFound
-    /// `~/.claude.json` is a symlink, which the App Sandbox won't follow.
-    case configIsSymlink
     case noUsageData
 }
 
@@ -26,11 +24,7 @@ struct UsageReader {
     ) throws(UsageReaderError) -> (snapshot: UsageSnapshot, version: Version)? {
         // Non-blocking, so a pipe or device at this path can't hang the app.
         let descriptor = open(url.path, O_RDONLY | O_NONBLOCK | O_CLOEXEC)
-        guard descriptor >= 0 else {
-            let isSymlink = (try? url.resourceValues(forKeys: [.isSymbolicLinkKey]))?
-                .isSymbolicLink
-            throw isSymlink == true ? .configIsSymlink : .configNotFound
-        }
+        guard descriptor >= 0 else { throw .configNotFound }
         let file = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
 
         // Check the opened file itself, so it can't be swapped after the check.

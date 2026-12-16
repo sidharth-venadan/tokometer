@@ -8,6 +8,9 @@ final class UsageStore {
     private(set) var error: UsageReaderError?
     /// When the cache was last read, whether or not it had changed.
     private(set) var checkedAt: Date?
+    /// Whether Claude Code is fetching new numbers.
+    private(set) var isRefreshing = false
+    private(set) var refreshError: UsageRefreshError?
 
     var liveUpdates = UserDefaults.standard.bool(forKey: liveUpdatesKey) {
         didSet {
@@ -17,7 +20,11 @@ final class UsageStore {
     }
 
     private static let liveUpdatesKey = "liveUpdates"
+    /// Older numbers are fetched again when the panel opens or on a live update.
+    private static let maxAge: TimeInterval = 5 * 60
     private let reader = UsageReader()
+    private let refresher = UsageRefresher()
+    @ObservationIgnored private var lastRefresh: Date?
     /// The last good read, before windows that have reset since are cleared.
     @ObservationIgnored private var lastRead:
         (snapshot: UsageSnapshot, version: UsageReader.Version)?
@@ -25,13 +32,40 @@ final class UsageStore {
     @ObservationIgnored private var resetTimer: Timer?
 
     init() {
-        reload()
+        refresh()
         scheduleUpdates()
         // Timers don't fire during sleep, so catch up on wake.
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.reload() }
+            MainActor.assumeIsolated { self?.refresh() }
+        }
+    }
+
+    /// Reads the saved numbers, then has Claude Code fetch new ones if they're old, or
+    /// always when `force` is set. Failed attempts are also retried only once they're old.
+    func refresh(force: Bool = false) {
+        reload()
+        guard !isRefreshing else { return }
+        if !force {
+            let updatedAt = snapshot?.updatedAt ?? .distantPast
+            let attempted = lastRefresh ?? .distantPast
+            guard
+                min(Date.now.timeIntervalSince(updatedAt), Date.now.timeIntervalSince(attempted))
+                    > Self.maxAge
+            else { return }
+        }
+        isRefreshing = true
+        lastRefresh = .now
+        Task {
+            do throws(UsageRefreshError) {
+                try await refresher.refresh()
+                refreshError = nil
+            } catch {
+                refreshError = error
+            }
+            isRefreshing = false
+            reload()
         }
     }
 
@@ -66,7 +100,7 @@ final class UsageStore {
         updateTimer?.invalidate()
         updateTimer = nil
         guard liveUpdates else { return }
-        updateTimer = schedule(at: .now.addingTimeInterval(60), every: 60) { $0.reload() }
+        updateTimer = schedule(at: .now.addingTimeInterval(60), every: 60) { $0.refresh() }
     }
 
     private func schedule(

@@ -1,6 +1,6 @@
 # 0001: Read Claude Code's local cache instead of the claude.ai API
 
-- **Status:** Accepted
+- **Status:** Accepted; its network consequence is superseded by [0008](0008-refresh-with-claude.md)
 - **Date:** 2026-12-14
 
 ## Context

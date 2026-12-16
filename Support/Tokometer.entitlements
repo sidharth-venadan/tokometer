@@ -2,22 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <!-- Sandboxed with no network access. The app can only read ~/.claude.json (usage)
-         and ~/.claude/sessions/ (running sessions), where it opens only .json files,
-         and send Apple Events to iTerm2 and Terminal to select a session's tab. -->
-    <key>com.apple.security.app-sandbox</key>
-    <true/>
-    <key>com.apple.security.temporary-exception.files.home-relative-path.read-only</key>
-    <array>
-        <string>/.claude.json</string>
-        <string>/.claude/sessions/</string>
-    </array>
+    <!-- Not sandboxed, so it can run `claude -p /usage` to update usage (ADR 0008).
+         The hardened runtime still needs this to send Apple Events to iTerm2 and
+         Terminal, which macOS asks the user to allow. -->
     <key>com.apple.security.automation.apple-events</key>
     <true/>
-    <key>com.apple.security.temporary-exception.apple-events</key>
-    <array>
-        <string>com.googlecode.iterm2</string>
-        <string>com.apple.Terminal</string>
-    </array>
 </dict>
 </plist>

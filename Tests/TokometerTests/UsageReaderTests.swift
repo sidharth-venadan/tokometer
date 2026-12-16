@@ -163,14 +163,13 @@ struct UsageReaderTests {
         }
     }
 
-    @Test func reportsASymlinkItCantFollow() throws {
+    @Test func followsASymlink() throws {
+        let file = try temporaryURL()
+        try currentFixture.write(to: file)
         let link = try temporaryURL()
-        try FileManager.default.createSymbolicLink(
-            at: link, withDestinationURL: URL(fileURLWithPath: "/nonexistent/target"))
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: file)
 
-        #expect(throws: UsageReaderError.configIsSymlink) {
-            try UsageReader(url: link).read()
-        }
+        #expect(try UsageReader(url: link).read() != nil)
     }
 
     @Test func skipsAnUnchangedFile() throws {

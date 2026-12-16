@@ -1,6 +1,6 @@
 # 0002: Run in the App Sandbox with no network access
 
-- **Status:** Accepted
+- **Status:** Superseded by [0008](0008-refresh-with-claude.md)
 - **Date:** 2026-12-14
 
 ## Context
