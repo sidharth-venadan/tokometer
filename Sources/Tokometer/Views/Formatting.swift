@@ -1,10 +1,15 @@
-import Foundation
+import SwiftUI
 
 extension Double {
     /// Rounds down, so "100%" only appears once the limit is actually reached.
     var percentText: String {
         formatted(.percent.precision(.fractionLength(0)).rounded(rule: .down))
     }
+}
+
+extension TimelineSchedule where Self == PeriodicTimelineSchedule {
+    /// How often countdowns and relative times in the panel update.
+    static var textRefresh: Self { .periodic(from: .now, by: 30) }
 }
 
 extension Date {

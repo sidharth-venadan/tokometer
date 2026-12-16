@@ -12,16 +12,17 @@ final class UsageStore {
     private(set) var isRefreshing = false
     private(set) var refreshError: UsageRefreshError?
 
-    var liveUpdates = UserDefaults.standard.bool(forKey: liveUpdatesKey) {
+    var liveUpdates = UserDefaults.standard.bool(forKey: Settings.liveUpdates) {
         didSet {
-            UserDefaults.standard.set(liveUpdates, forKey: Self.liveUpdatesKey)
+            UserDefaults.standard.set(liveUpdates, forKey: Settings.liveUpdates)
             scheduleUpdates()
         }
     }
 
-    private static let liveUpdatesKey = "liveUpdates"
     /// Older numbers are fetched again when the panel opens or on a live update.
     private static let maxAge: TimeInterval = 5 * 60
+    /// Older numbers get a warning in the panel.
+    static let staleAge: TimeInterval = 10 * 60
     private let reader = UsageReader()
     private let refresher = UsageRefresher()
     @ObservationIgnored private var lastRefresh: Date?
