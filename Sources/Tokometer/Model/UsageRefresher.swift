@@ -17,7 +17,7 @@ actor UsageRefresher {
 
     static let defaultTimeout: Duration = .seconds(30)
 
-    init(home: URL = UsageReader.homeDirectory, timeout: Duration = defaultTimeout) {
+    init(home: URL = Home.directory, timeout: Duration = defaultTimeout) {
         self.home = home
         self.timeout = timeout
     }

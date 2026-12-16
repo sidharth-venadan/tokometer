@@ -15,7 +15,7 @@ struct SessionList: View {
             }
             .frame(maxWidth: .infinity)
         } else {
-            TimelineView(.periodic(from: .now, by: 30)) { context in
+            TimelineView(.textRefresh) { context in
                 if sessions.count > Self.visibleRows {
                     ScrollView {
                         rows(now: context.date)
@@ -143,19 +143,6 @@ private struct SessionRowButton: View {
         .onHover { isHovered = $0 }
         .focusEffectDisabled()
         .animation(.easeOut(duration: 0.12), value: isHovered)
-    }
-}
-
-extension ClaudeSession {
-    var title: String {
-        name ?? folder.map { URL(fileURLWithPath: $0).lastPathComponent } ?? "Session \(pid)"
-    }
-
-    /// Hidden when it's already the title.
-    var displayFolder: String? {
-        guard let folder, name != nil else { return nil }
-        let home = UsageReader.homeDirectory.path
-        return folder.hasPrefix(home + "/") ? String(folder.dropFirst(home.count + 1)) : folder
     }
 }
 

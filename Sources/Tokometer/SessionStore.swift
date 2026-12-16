@@ -11,17 +11,17 @@ final class SessionStore {
 
     /// Stored, so views that show only the count don't update on every status change.
     private(set) var waitingCount = 0
-    let notifier = SessionNotifier()
-
     private let reader: SessionReader
+    private let notifier: SessionNotifier
     @ObservationIgnored private var hasRead = false
     @ObservationIgnored private var watcher: FolderWatcher?
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var isReading = false
     @ObservationIgnored private var readsAgain = false
 
-    init(reader: SessionReader = SessionReader()) {
+    init(reader: SessionReader = SessionReader(), notifier: SessionNotifier) {
         self.reader = reader
+        self.notifier = notifier
         reload()
         let timer = Timer(timeInterval: 30, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.reload() }

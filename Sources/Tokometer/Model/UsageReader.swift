@@ -16,7 +16,7 @@ struct UsageReader {
         fileprivate let modifiedNanoseconds: Int
     }
 
-    var url = homeDirectory.appendingPathComponent(".claude.json")
+    var url = Home.directory.appendingPathComponent(".claude.json")
 
     private static let maxFileSize = 64 << 20
 
@@ -35,15 +35,6 @@ struct UsageReader {
         guard current != version else { return nil }
         guard let data = file.read(limit: Self.maxFileSize) else { throw .configUnreadable }
         return (try Self.parse(data), current)
-    }
-
-    /// The user's real home folder. In the App Sandbox, `homeDirectoryForCurrentUser`
-    /// is the app's container instead.
-    static var homeDirectory: URL {
-        guard let path = getpwuid(getuid())?.pointee.pw_dir else {
-            return FileManager.default.homeDirectoryForCurrentUser
-        }
-        return URL(fileURLWithPath: String(cString: path), isDirectory: true)
     }
 
     /// The format isn't a public API, so anything unexpected in one field drops only that field.
@@ -272,20 +263,4 @@ private struct Window: Decodable {
     let utilization: Double?
     let utilizationPrecise: Double?
     let resetsAt: String?
-}
-
-/// A value that decodes to `nil` instead of failing, so one odd entry in a list
-/// doesn't drop the rest.
-private struct Lenient<Value: Decodable>: Decodable {
-    let value: Value?
-
-    init(from decoder: any Decoder) throws {
-        value = try? Value(from: decoder)
-    }
-}
-
-extension KeyedDecodingContainer {
-    func lenient<T: Decodable>(_ key: Key) -> T? {
-        try? decodeIfPresent(T.self, forKey: key)
-    }
 }

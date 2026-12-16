@@ -7,9 +7,9 @@ import UserNotifications
 @MainActor
 @Observable
 final class SessionNotifier: NSObject {
-    var isEnabled = UserDefaults.standard.bool(forKey: enabledKey) {
+    var isEnabled = UserDefaults.standard.bool(forKey: Settings.notifyWhenWaiting) {
         didSet {
-            UserDefaults.standard.set(isEnabled, forKey: Self.enabledKey)
+            UserDefaults.standard.set(isEnabled, forKey: Settings.notifyWhenWaiting)
             if isEnabled {
                 requestPermission()
             } else {
@@ -22,7 +22,6 @@ final class SessionNotifier: NSObject {
     /// Set when macOS won't show Tokometer's notifications.
     private(set) var permissionDenied = false
 
-    private static let enabledKey = "notifyWhenWaiting"
     nonisolated private static let sessionKey = "sessionID"
     /// Kept so a click can reach a session that has stopped waiting since.
     @ObservationIgnored private var sessions: [ClaudeSession.ID: ClaudeSession] = [:]

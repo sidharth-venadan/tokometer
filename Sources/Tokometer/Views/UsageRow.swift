@@ -5,7 +5,7 @@ struct UsageRow: View {
     let thresholds: UsageThresholds
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 30)) { context in
+        TimelineView(.textRefresh) { context in
             let pace = limit.pace(at: context.date)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline) {
@@ -58,7 +58,7 @@ struct SpendingRow: View {
             UsageBar(fraction: spending.fraction, thresholds: thresholds, pace: nil)
 
             if let resetsAt = spending.resetsAt {
-                TimelineView(.periodic(from: .now, by: 30)) { context in
+                TimelineView(.textRefresh) { context in
                     ResetLine(resetsAt: resetsAt, now: context.date)
                 }
             } else if spending.kind == .extraUsage {

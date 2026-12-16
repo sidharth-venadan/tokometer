@@ -115,12 +115,7 @@ enum TerminalLocator {
 
 enum ProcessTree {
     static func process(_ pid: pid_t) -> TerminalLocator.Process? {
-        var info = kinfo_proc()
-        var size = MemoryLayout<kinfo_proc>.stride
-        var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, pid]
-        guard sysctl(&mib, u_int(mib.count), &info, &size, nil, 0) == 0, size > 0 else {
-            return nil
-        }
+        guard case .found(let info) = KernelProcess.lookup(pid) else { return nil }
         return .init(parent: info.kp_eproc.e_ppid, tty: ttyPath(info.kp_eproc.e_tdev))
     }
 

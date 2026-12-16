@@ -1,32 +1,9 @@
 import Darwin
 import Foundation
 
-struct ClaudeSession: Identifiable, Equatable, Sendable {
-    enum State: Equatable {
-        case working
-        case waiting(reason: String?)
-        case idle
-        /// A status this version doesn't know.
-        case other(String)
-    }
-
-    let id: String
-    let pid: pid_t
-    let name: String?
-    let folder: String?
-    let state: State
-    /// When the session entered its current state.
-    let since: Date?
-
-    var needsAttention: Bool {
-        if case .waiting = state { return true }
-        return false
-    }
-}
-
 /// Never opens the `.key` files beside the session files, which hold tokens.
 struct SessionReader: Sendable {
-    var directory = UsageReader.homeDirectory.appendingPathComponent(".claude/sessions")
+    var directory = Home.directory.appendingPathComponent(".claude/sessions")
     var isRunning: @Sendable (pid_t, Date?) -> Bool = ProcessCheck.isRunning
 
     private static let maxFileSize = 1 << 20
@@ -125,11 +102,12 @@ enum ProcessCheck {
     /// A crashed session leaves its file behind and its process ID may be reused, so
     /// the start time must match too. Assumes running when it can't tell.
     static func isRunning(_ pid: pid_t, startedAt start: Date?) -> Bool {
-        var info = kinfo_proc()
-        var size = MemoryLayout<kinfo_proc>.stride
-        var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, pid]
-        guard sysctl(&mib, u_int(mib.count), &info, &size, nil, 0) == 0 else { return true }
-        guard size > 0 else { return false }
+        let info: kinfo_proc
+        switch KernelProcess.lookup(pid) {
+        case .found(let found): info = found
+        case .notFound: return false
+        case .unknown: return true
+        }
         guard let start else { return true }
         let started = info.kp_proc.p_starttime
         let actual = Date(

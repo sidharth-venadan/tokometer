@@ -3,6 +3,7 @@ import SwiftUI
 struct UsagePanel: View {
     @Bindable var store: UsageStore
     let sessions: SessionStore
+    @Bindable var notifier: SessionNotifier
     @Binding var showPercent: Bool
     @State private var refreshes = 0
     /// Opens on Sessions each time, so sessions waiting for the user are seen first.
@@ -40,7 +41,7 @@ struct UsagePanel: View {
             else { return }
             tab = .sessions
             reload()
-            sessions.notifier.checkPermission()
+            notifier.checkPermission()
         }
     }
 
@@ -49,7 +50,7 @@ struct UsagePanel: View {
 
     private var bottomBar: some View {
         HStack {
-            TimelineView(.periodic(from: .now, by: 30)) { context in
+            TimelineView(.textRefresh) { context in
                 Text(statusText(now: context.date))
             }
             .font(.caption)
@@ -132,8 +133,8 @@ struct UsagePanel: View {
             setting(
                 "Notify when a session needs you",
                 detail: "Click the notification to go to its tab",
-                isOn: Bindable(sessions.notifier).isEnabled)
-            if sessions.notifier.isEnabled, sessions.notifier.permissionDenied {
+                isOn: $notifier.isEnabled)
+            if notifier.isEnabled, notifier.permissionDenied {
                 warning(
                     "Notifications are off for Tokometer",
                     help: "Allow them in System Settings → Notifications → Tokometer.")
@@ -158,11 +159,11 @@ struct UsagePanel: View {
 
     @ViewBuilder
     private var staleWarning: some View {
-        TimelineView(.periodic(from: .now, by: 30)) { context in
+        TimelineView(.textRefresh) { context in
             if let error = store.refreshError, !store.isRefreshing {
                 warning(error.message, help: error.help)
             } else if let updatedAt = store.snapshot?.updatedAt,
-                context.date.timeIntervalSince(updatedAt) > 10 * 60, !store.isRefreshing
+                context.date.timeIntervalSince(updatedAt) > UsageStore.staleAge, !store.isRefreshing
             {
                 warning(
                     "May be out of date",
