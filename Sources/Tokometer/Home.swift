@@ -1,8 +1,7 @@
 import Foundation
 
 enum Home {
-    /// The user's real home folder, which `homeDirectoryForCurrentUser` isn't in the
-    /// App Sandbox.
+    /// From the user database, so it doesn't depend on the app's environment.
     static var directory: URL {
         guard let path = getpwuid(getuid())?.pointee.pw_dir else {
             return FileManager.default.homeDirectoryForCurrentUser

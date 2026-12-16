@@ -1,6 +1,6 @@
 # 0007: Jump to a session's tab with Apple Events
 
-- **Status:** Accepted
+- **Status:** Accepted. The sandbox exception it adds went with the sandbox in [0008](0008-refresh-with-claude.md).
 - **Date:** 2026-12-14
 
 ## Context

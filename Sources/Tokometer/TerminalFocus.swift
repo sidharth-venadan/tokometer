@@ -126,7 +126,7 @@ enum ProcessTree {
         {
             return "/dev/" + name
         }
-        // Pseudo-terminals, in case the sandbox stops devname from scanning /dev.
+        // Pseudo-terminals, in case devname can't scan /dev.
         let major = (device >> 24) & 0xff
         let minor = device & 0xffffff
         return major == 16 ? "/dev/ttys" + String(format: "%03d", minor) : nil
