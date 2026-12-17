@@ -4,6 +4,9 @@ INSTALL_DIR := /Applications
 INSTALLED    = $(INSTALL_DIR)/$(APP_NAME).app
 # Only `uninstall` needs this, so it's looked up when used.
 BUNDLE_ID    = $(shell /usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" Support/Info.plist)
+VERSION      = $(shell /usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Support/Info.plist)
+DMG          = build/$(APP_NAME)-$(VERSION).dmg
+DMG_STAGING := build/dmg
 
 CLT_DIR     := /Library/Developer/CommandLineTools
 
@@ -24,7 +27,7 @@ TEST_FLAGS := -Xswiftc -F$(CLT_DIR)/Library/Developer/Frameworks \
               -Xlinker -rpath -Xlinker $(CLT_DIR)/Library/Developer/usr/lib
 endif
 
-.PHONY: all app run install uninstall test format lint clean
+.PHONY: all app dmg run install uninstall test format lint clean
 
 all: app
 
@@ -38,6 +41,14 @@ app:
 	cp Support/AppIcon.icns "$(APP_BUNDLE)/Contents/Resources/"
 	codesign --force --options runtime --entitlements Support/$(APP_NAME).entitlements \
 		--sign - "$(APP_BUNDLE)"
+
+dmg: app
+	rm -rf "$(DMG_STAGING)" "$(DMG)"
+	mkdir -p "$(DMG_STAGING)"
+	cp -R "$(APP_BUNDLE)" "$(DMG_STAGING)/"
+	ln -s /Applications "$(DMG_STAGING)/Applications"
+	hdiutil create -volname "$(APP_NAME)" -srcfolder "$(DMG_STAGING)" -format UDZO -ov "$(DMG)"
+	rm -rf "$(DMG_STAGING)"
 
 run: app
 	open "$(APP_BUNDLE)"
