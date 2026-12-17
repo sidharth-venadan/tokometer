@@ -17,6 +17,7 @@ struct SessionReader: Sendable {
                 let file = try? RegularFile(path: url.path, followsLinks: false),
                 let data = file.read(limit: Self.maxFileSize),
                 let (session, processStart) = Self.parse(data),
+                !ProcessCheck.isDescendant(session.pid, of: getpid()),
                 isRunning(session.pid, processStart)
             else { return nil }
             return session
@@ -114,6 +115,19 @@ enum ProcessCheck {
             timeIntervalSince1970: Double(started.tv_sec) + Double(started.tv_usec) / 1e6)
         // The file records whole seconds.
         return abs(actual.timeIntervalSince(start)) < 2
+    }
+
+    /// Tells the app's own `claude -p /usage` runs from the user's sessions.
+    static func isDescendant(_ pid: pid_t, of ancestor: pid_t) -> Bool {
+        var current = pid
+        for _ in 0..<32 {
+            guard current > 1, case .found(let info) = KernelProcess.lookup(current) else {
+                return false
+            }
+            current = info.kp_eproc.e_ppid
+            if current == ancestor { return true }
+        }
+        return false
     }
 }
 

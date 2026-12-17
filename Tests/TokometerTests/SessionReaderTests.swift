@@ -117,6 +117,29 @@ struct SessionReaderTests {
         #expect(!ProcessCheck.isRunning(99_999_999, startedAt: nil))
     }
 
+    @Test func skipsSessionsTheAppStarted() throws {
+        let folder = try temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let child = Process()
+        child.executableURL = URL(fileURLWithPath: "/bin/sleep")
+        child.arguments = ["30"]
+        try child.run()
+        defer { child.terminate() }
+        for pid in [child.processIdentifier, getppid()] {
+            try session(pid: pid, status: "busy").write(to: folder.appending(path: "\(pid).json"))
+        }
+
+        let reader = SessionReader(directory: folder) { _, _ in true }
+
+        #expect(reader.read().map(\.pid) == [getppid()])
+    }
+
+    @Test func followsParentsToAnAncestor() {
+        #expect(ProcessCheck.isDescendant(getpid(), of: getppid()))
+        #expect(!ProcessCheck.isDescendant(getppid(), of: getpid()))
+        #expect(!ProcessCheck.isDescendant(99_999_999, of: getpid()))
+    }
+
     /// A session file shaped like the ones Claude Code wrote in December 2026.
     private func session(
         pid: Int32, status: String, updatedAt: Double = 1_797_241_660_303,
