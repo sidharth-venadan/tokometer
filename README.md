@@ -22,9 +22,24 @@ A tiny macOS menu bar app that shows how much of your Claude plan you've used: t
 
 - A Mac with Apple silicon, running macOS 14 (Sonoma) or later
 - [Claude Code](https://code.claude.com), signed in with a Claude subscription (Pro or Max)
-- Xcode 16+ or the Command Line Tools (`xcode-select --install`)
+- To build from source: Xcode 16+ or the Command Line Tools (`xcode-select --install`)
 
 ## Install
+
+### Download
+
+1. Download `Tokometer-<version>.dmg` from the [latest release](https://github.com/sidharth-venadan/tokometer/releases/latest).
+2. Open it and drag **Tokometer** to **Applications**.
+3. Open Tokometer. Look for the meter icon in your menu bar.
+
+Tokometer isn't notarized by Apple, so macOS blocks it the first time you open it:
+
+- **macOS 15 (Sequoia) or later:** click **Done**, then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to the message about Tokometer.
+- **macOS 14 (Sonoma):** Control-click Tokometer in Applications, choose **Open**, then click **Open** again.
+
+Or clear the quarantine flag from Terminal: `xattr -dr com.apple.quarantine /Applications/Tokometer.app`
+
+### Build from source
 
 ```sh
 git clone https://github.com/sidharth-venadan/tokometer.git
@@ -41,6 +56,7 @@ To start Tokometer when you log in, add it in **System Settings → General → 
 | Command          | What it does                                  |
 | ---------------- | --------------------------------------------- |
 | `make run`       | Build and launch without installing           |
+| `make dmg`       | Build a disk image for a release, in `build/` |
 | `make test`      | Run the tests                                 |
 | `make format`    | Format the code with swift-format             |
 | `make lint`      | Check formatting and style                    |
