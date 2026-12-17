@@ -27,7 +27,7 @@ A tiny macOS menu bar app that shows how much of your Claude plan you've used: t
 ## Install
 
 ```sh
-git clone https://github.com/<your-username>/tokometer.git
+git clone https://github.com/sidharth-venadan/tokometer.git
 cd tokometer
 make install
 ```
