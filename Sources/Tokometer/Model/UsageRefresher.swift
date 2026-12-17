@@ -22,8 +22,8 @@ actor UsageRefresher {
         self.timeout = timeout
     }
 
-    /// No session file, transcript, hooks or MCP servers, so the run doesn't show up
-    /// as a session or start anything of the user's.
+    /// No transcript, hooks or MCP servers, so the run doesn't start anything of the
+    /// user's. It still writes a session file, which `SessionReader` skips.
     static let arguments = [
         "-p", "/usage", "--no-session-persistence", "--strict-mcp-config",
         "--settings", #"{"disableAllHooks":true}"#,
