@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SessionList: View {
     let sessions: [ClaudeSession]
+    let notifier: SessionNotifier
     /// Past this many rows the list scrolls, so the panel stays on screen.
     static let visibleRows = 6
     @State private var rowHeights: [ClaudeSession.ID: CGFloat] = [:]
@@ -43,6 +44,12 @@ struct SessionList: View {
                     .buttonStyle(SessionRowStyle())
                     .accessibilityHint("Shows the session in its terminal")
                     .help("Show in terminal")
+                    // Over the row, not in it, so a click on the bell doesn't also jump.
+                    .overlay(alignment: .trailing) {
+                        BellButton(session: session, notifier: notifier)
+                            .padding(
+                                .trailing, SessionRowButton.iconSize + SessionRowButton.spacing)
+                    }
                 }
                 .onGeometryChange(for: CGFloat.self) {
                     $0.size.height
@@ -118,16 +125,20 @@ private struct SessionRowStyle: ButtonStyle {
 }
 
 private struct SessionRowButton: View {
+    static let iconSize: CGFloat = 24
+    static let spacing: CGFloat = 10
     let configuration: ButtonStyleConfiguration
     @State private var isHovered = false
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: Self.spacing) {
             configuration.label
+            // Room for the bell, which sits over the row.
+            Color.clear.frame(width: Self.iconSize, height: Self.iconSize)
             Image(systemName: "arrow.up.forward.app")
                 .font(.body.weight(isHovered ? .semibold : .regular))
                 .foregroundStyle(isHovered ? .secondary : .tertiary)
-                .frame(width: 24, height: 24)
+                .frame(width: Self.iconSize, height: Self.iconSize)
                 .background(
                     Circle().fill(.quaternary.opacity(isHovered ? 1 : 0.5))
                 )
@@ -143,6 +154,41 @@ private struct SessionRowButton: View {
         .onHover { isHovered = $0 }
         .focusEffectDisabled()
         .animation(.easeOut(duration: 0.12), value: isHovered)
+    }
+}
+
+/// Notifies when the session finishes or starts waiting. See specs/adr/0011-watch-a-session.md.
+private struct BellButton: View {
+    let session: ClaudeSession
+    let notifier: SessionNotifier
+    @State private var isHovered = false
+
+    var body: some View {
+        let isOn = notifier.isWatching(session)
+        let isBlocked = isOn && notifier.permissionDenied
+        Button {
+            notifier.toggleWatching(session)
+        } label: {
+            Image(systemName: isBlocked ? "bell.slash.fill" : isOn ? "bell.fill" : "bell")
+                .font(.body.weight(isHovered ? .semibold : .regular))
+                .foregroundStyle(
+                    isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(isHovered ? .secondary : .tertiary)
+                )
+                .frame(width: SessionRowButton.iconSize, height: SessionRowButton.iconSize)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .focusEffectDisabled()
+        .animation(.easeOut(duration: 0.12), value: isHovered)
+        .accessibilityLabel("Notify when finished")
+        .accessibilityAddTraits(isOn ? [.isSelected] : [])
+        .help(
+            isBlocked
+                ? "Notifications are off for Tokometer. Allow them in System Settings → Notifications → Tokometer."
+                : isOn
+                    ? "Stop notifying for this session"
+                    : "Notify when this session finishes or needs you")
     }
 }
 

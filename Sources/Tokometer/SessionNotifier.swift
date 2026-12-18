@@ -2,8 +2,9 @@ import Foundation
 import Observation
 import UserNotifications
 
-/// Posts a notification when a session starts waiting for the user. Off by default.
-/// See specs/adr/0009-waiting-notifications.md.
+/// Posts a notification when a session starts waiting for the user, and when a watched
+/// session finishes or starts waiting. Both off by default.
+/// See specs/adr/0009-waiting-notifications.md and specs/adr/0011-watch-a-session.md.
 @MainActor
 @Observable
 final class SessionNotifier: NSObject {
@@ -12,7 +13,7 @@ final class SessionNotifier: NSObject {
             UserDefaults.standard.set(isEnabled, forKey: Settings.notifyWhenWaiting)
             if isEnabled {
                 requestPermission()
-            } else {
+            } else if watched.isEmpty {
                 permissionCheck?.cancel()
                 permissionDenied = false
                 center?.removeAllDeliveredNotifications()
@@ -21,6 +22,8 @@ final class SessionNotifier: NSObject {
     }
     /// Set when macOS won't show Tokometer's notifications.
     private(set) var permissionDenied = false
+    /// Sessions whose bell is on. Dropped when the session ends.
+    private(set) var watched: Set<ClaudeSession.ID> = []
 
     nonisolated private static let sessionKey = "sessionID"
     /// Kept so a click can reach a session that has stopped waiting since.
@@ -39,17 +42,35 @@ final class SessionNotifier: NSObject {
         if isEnabled { requestPermission() }
     }
 
+    func isWatching(_ session: ClaudeSession) -> Bool {
+        watched.contains(session.id)
+    }
+
+    func toggleWatching(_ session: ClaudeSession) {
+        if watched.remove(session.id) == nil {
+            watched.insert(session.id)
+            if !isEnabled { requestPermission() }
+        }
+    }
+
     /// `previous` is nil on the first read, so sessions already waiting at launch stay quiet.
     func sessionsChanged(from previous: [ClaudeSession]?, to current: [ClaudeSession]) {
         sessions = Dictionary(current.map { ($0.id, $0) }, uniquingKeysWith: { $1 })
+        let live = watched.filter { sessions[$0] != nil }
+        if live != watched { watched = live }
         guard let previous, let center else { return }
 
-        let stopped = Self.stoppedWaiting(previous: previous, current: current)
-        if !stopped.isEmpty {
-            center.removeDeliveredNotifications(withIdentifiers: stopped.map(\.self))
+        let stale =
+            Self.stoppedWaiting(previous: previous, current: current)
+            + Self.resumed(previous: previous, current: current)
+        if !stale.isEmpty {
+            center.removeDeliveredNotifications(withIdentifiers: stale)
         }
-        guard isEnabled else { return }
-        for session in Self.startedWaiting(previous: previous, current: current) {
+        let waiting = Self.startedWaiting(previous: previous, current: current)
+            .filter { isEnabled || watched.contains($0.id) }
+        let finished = Self.finished(previous: previous, current: current)
+            .filter { watched.contains($0.id) }
+        for session in waiting + finished {
             center.add(request(for: session))
         }
     }
@@ -68,15 +89,28 @@ final class SessionNotifier: NSObject {
         return previous.filter { $0.needsAttention && !waiting.contains($0.id) }.map(\.id)
     }
 
+    static func finished(previous: [ClaudeSession], current: [ClaudeSession]) -> [ClaudeSession] {
+        let working = Set(previous.filter { $0.state == .working }.map(\.id))
+        return current.filter { $0.state == .idle && working.contains($0.id) }
+    }
+
+    /// Idle sessions that started working again, so their "Finished" notification is out of date.
+    static func resumed(previous: [ClaudeSession], current: [ClaudeSession])
+        -> [ClaudeSession.ID]
+    {
+        let idle = Set(previous.filter { $0.state == .idle }.map(\.id))
+        return current.filter { $0.state == .working && idle.contains($0.id) }.map(\.id)
+    }
+
     static func content(for session: ClaudeSession) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
         content.title = shortened(session.title)
         if let folder = session.displayFolder { content.subtitle = shortened(folder) }
         content.body =
-            if case .waiting(let reason?) = session.state {
-                "Waiting for you: \(shortened(reason))"
-            } else {
-                "Waiting for you"
+            switch session.state {
+            case .waiting(let reason?): "Waiting for you: \(shortened(reason))"
+            case .waiting(nil): "Waiting for you"
+            default: "Finished"
             }
         content.sound = .default
         content.userInfo = [sessionKey: session.id]
@@ -90,14 +124,14 @@ final class SessionNotifier: NSObject {
     }
 
     private func request(for session: ClaudeSession) -> UNNotificationRequest {
-        // One per session: a new prompt replaces the last one.
+        // One per session: a new prompt or finish replaces the last one.
         UNNotificationRequest(
             identifier: session.id, content: Self.content(for: session), trigger: nil)
     }
 
     /// Picks up a change made in System Settings.
     func checkPermission() {
-        guard isEnabled, center != nil else { return }
+        guard isEnabled || !watched.isEmpty, center != nil else { return }
         updatePermission { await Self.isDenied() }
     }
 

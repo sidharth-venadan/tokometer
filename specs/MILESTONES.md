@@ -69,3 +69,13 @@ A code review by five reviewers, each covering security, design patterns, archit
 - CI runs lint, tests and the app build on every pull request
 
 Skipped: checking that a session's process is `claude`. Process names vary (`claude`, or the version such as `2.1.348`), and anyone who can forge a session file can also copy its start time.
+
+## M8: Watch a session — In progress
+
+A bell on each session row for a notification when that session finishes or needs you ([ADR 0011](adr/0011-watch-a-session.md)).
+
+- Off by default, per session; stays on until turned off or the session ends
+- "Finished" when a watched session goes from working to idle; waiting prompts too, even with the global setting off
+- Clicking it jumps to the session; it's removed when the session starts working again
+
+Not yet confirmed on a real install.

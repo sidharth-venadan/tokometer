@@ -23,6 +23,46 @@ struct SessionNotifierTests {
         #expect(SessionNotifier.stoppedWaiting(previous: previous, current: current) == ["a", "b"])
     }
 
+    @Test func findsSessionsThatFinishWork() {
+        let previous = [
+            session("a", .working), session("b", .waiting(reason: nil)), session("c", .idle),
+            session("d", .working),
+        ]
+        let current = [
+            session("a", .idle), session("b", .idle), session("c", .idle),
+            session("d", .waiting(reason: nil)),
+        ]
+        #expect(SessionNotifier.finished(previous: previous, current: current).map(\.id) == ["a"])
+    }
+
+    @Test func clearsFinishedWhenWorkResumes() {
+        let previous = [session("a", .idle), session("b", .waiting(reason: nil))]
+        let current = [session("a", .working), session("b", .working)]
+        #expect(SessionNotifier.resumed(previous: previous, current: current) == ["a"])
+    }
+
+    @Test func watchesUntilTurnedOffOrEnded() {
+        let notifier = SessionNotifier()
+        let a = session("a", .working)
+        let b = session("b", .working)
+        notifier.toggleWatching(a)
+        notifier.toggleWatching(b)
+        notifier.toggleWatching(b)
+        #expect(notifier.isWatching(a))
+        #expect(!notifier.isWatching(b))
+
+        notifier.sessionsChanged(from: [a], to: [session("a", .idle)])
+        #expect(notifier.isWatching(a))
+        notifier.sessionsChanged(from: [a], to: [])
+        #expect(!notifier.isWatching(a))
+    }
+
+    @Test func saysWhenFinished() {
+        let content = SessionNotifier.content(for: session("a", .idle, name: "Fix login"))
+        #expect(content.title == "Fix login")
+        #expect(content.body == "Finished")
+    }
+
     @Test func namesTheSession() {
         let content = SessionNotifier.content(
             for: session("a", .waiting(reason: "input needed"), name: "Fix login"))
