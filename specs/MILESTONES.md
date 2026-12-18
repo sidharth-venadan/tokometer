@@ -70,7 +70,7 @@ A code review by five reviewers, each covering security, design patterns, archit
 
 Skipped: checking that a session's process is `claude`. Process names vary (`claude`, or the version such as `2.1.348`), and anyone who can forge a session file can also copy its start time.
 
-## M8: Watch a session — In progress
+## M8: Watch a session — Done (PR #19)
 
 A bell on each session row for a notification when that session finishes or needs you ([ADR 0011](adr/0011-watch-a-session.md)).
 
@@ -78,4 +78,4 @@ A bell on each session row for a notification when that session finishes or need
 - "Finished" when a watched session goes from working to idle; waiting prompts too, even with the global setting off
 - Clicking it jumps to the session; it's removed when the session starts working again
 
-Not yet confirmed on a real install.
+Confirmed on a real install: the bell shows on each row, and a "Finished" notification arrives when a watched session goes idle.
