@@ -1,6 +1,6 @@
 # Tokometer: a session and usage tracker for Claude Code
 
-A tiny macOS menu bar app that shows how much of your Claude plan you've used: the 5-hour session limit and the weekly limit, with reset times. It also lists your running Claude Code sessions, flags any that are waiting for you, can notify you when one starts waiting, and takes you to a session's terminal tab in one click.
+A tiny macOS menu bar app that shows how much of your Claude plan you've used: the 5-hour session limit and the weekly limit, with reset times. It also lists your running Claude Code sessions, flags any that are waiting for you, can notify you when one starts waiting or a session you're watching finishes, and takes you to a session's terminal tab in one click.
 
 - **No login, no tokens.** Tokometer reads what Claude Code saves on your Mac. To get fresh numbers it runs `claude -p /usage`, so Claude Code makes the request with its own login. Tokometer never reads a token or connects to anything itself.
 - **One click to the right tab.** Click a session, or its notification, to bring up its window and tab in iTerm2 or Terminal.
@@ -94,6 +94,8 @@ Click anywhere on a session's row to jump to it; the button at the end of each r
 
 Turn on **Notify when a session needs you** and Tokometer shows a macOS notification when a session starts waiting for you, with the session's name and folder. Click the notification to jump to the session, the same as clicking its row. The notification goes away once the session is no longer waiting. Sessions already waiting when Tokometer starts don't send one.
 
+To hear about one session only, click the bell on its row. Tokometer then notifies you when that session finishes its task (goes from working to idle) or starts waiting, even with the setting off. The bell stays on until you click it again or the session ends.
+
 ### Settings
 
 Settings in the panel:
@@ -144,7 +146,7 @@ Sources/Tokometer/
   TokometerApp.swift     App entry point and menu bar item
   UsageStore.swift       Loads and refreshes usage, and runs live updates
   SessionStore.swift     Watches the running sessions
-  SessionNotifier.swift  Notifies when a session starts waiting
+  SessionNotifier.swift  Notifies when a session starts waiting or a watched one finishes
   TerminalFocus.swift    Brings a session's terminal tab to the front
   ProcessRunner.swift    Runs claude and osascript off the main thread, with a timeout
   Model/                 Reads Claude Code's usage cache and session files, and runs claude -p /usage

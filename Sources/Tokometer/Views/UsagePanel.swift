@@ -25,7 +25,7 @@ struct UsagePanel: View {
                 settings
                 staleWarning
             case .sessions:
-                SessionList(sessions: sessions.sessions)
+                SessionList(sessions: sessions.sessions, notifier: notifier)
             }
             Divider()
             bottomBar
