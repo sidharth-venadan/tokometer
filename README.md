@@ -1,9 +1,15 @@
 # Tokometer: a session and usage tracker for Claude Code
 
-A tiny macOS menu bar app that shows how much of your Claude plan you've used: the 5-hour session limit and the weekly limit, with reset times. It also lists your running Claude Code sessions, flags any that are waiting for you, can notify you when one starts waiting or a session you're watching finishes, and takes you to a session's terminal tab in one click.
+A tiny macOS menu bar app that keeps track of your Claude Code sessions, tells you when they need you, and shows how much of your Claude plan you've used.
+
+- **Every session in one place.** See all your running Claude Code sessions and whether each is working, idle or waiting for you. Click one to open its terminal tab in iTerm2 or Terminal.
+- **Know when a session needs you.** Get a notification when a session is waiting for your input, such as a tool to approve. Click it to go straight to that session.
+- **Know when a task is done.** Click the bell on a session to be notified when it finishes its task.
+- **Track your Claude usage.** See how much of your 5-hour and weekly limits you've used, when they reset, and whether you're using them faster than they refill.
+
+It's also:
 
 - **No login, no tokens.** Tokometer reads what Claude Code saves on your Mac. To get fresh numbers it runs `claude -p /usage`, so Claude Code makes the request with its own login. Tokometer never reads a token or connects to anything itself.
-- **One click to the right tab.** Click a session, or its notification, to bring up its window and tab in iTerm2 or Terminal.
 - **Lightweight.** Native SwiftUI, no dependencies. Usage updates when you open the panel; sessions update as they change.
 
 <p align="center">
@@ -75,15 +81,6 @@ To start Tokometer when you log in, add it in **System Settings → General → 
 
 Click the icon to open the panel on **Sessions**, the first tab. **Usage** is next to it.
 
-### Usage
-
-
-- **Current session**: the 5-hour rolling limit
-- **Weekly**: all models, plus per-model limits when your plan has them, named by model (for example, "Weekly · Fable")
-- **Credit allowance** and **Extra usage**: dollar amounts spent against their caps, shown only when your plan has them
-
-Each limit shows the percentage used and when it resets. The tick on each bar marks where you'd be at an even pace: the share of the window that has passed. A fill past the tick means you're using the limit faster than it refills. Bars are green, turn orange at 75% and red at 90%, or at the levels Claude Code reports. A window that resets is shown as unused right away, even before the next update. The menu bar meter points at whichever limit is fullest, including per-model limits. With no data, the meter shows an empty dial and "–".
-
 ### Sessions
 
 Every running Claude Code session, with its name, folder and state:
@@ -103,6 +100,16 @@ Click anywhere on a session's row to jump to it; the button at the end of each r
 Turn on **Notify when a session needs you** and Tokometer shows a macOS notification when a session starts waiting for you, with the session's name and folder. Click the notification to jump to the session, the same as clicking its row. The notification goes away once the session is no longer waiting. Sessions already waiting when Tokometer starts don't send one.
 
 To hear about one session only, click the bell on its row. Tokometer then notifies you when that session finishes its task (goes from working to idle) or starts waiting, even with the setting off. The bell stays on until you click it again or the session ends.
+
+### Usage
+
+Your plan's limits:
+
+- **Current session**: the 5-hour rolling limit
+- **Weekly**: all models, plus per-model limits when your plan has them, named by model (for example, "Weekly · Fable")
+- **Credit allowance** and **Extra usage**: dollar amounts spent against their caps, shown only when your plan has them
+
+Each limit shows the percentage used and when it resets. The tick on each bar marks where you'd be at an even pace: the share of the window that has passed. A fill past the tick means you're using the limit faster than it refills. Bars are green, turn orange at 75% and red at 90%, or at the levels Claude Code reports. A window that resets is shown as unused right away, even before the next update. The menu bar meter points at whichever limit is fullest, including per-model limits. With no data, the meter shows an empty dial and "–".
 
 ### Settings
 
