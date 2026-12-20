@@ -17,4 +17,3 @@ Draw no tick when the result would mislead: no reset time or window length, a re
 
 - Exact, not estimated, as long as the window lengths hold.
 - Limits whose window length isn't known get no tick.
-- Idea credited to ClaudeUsageBar (MIT) in the README. The code is Tokometer's own.

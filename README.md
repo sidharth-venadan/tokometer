@@ -4,17 +4,17 @@ A tiny macOS menu bar app that shows how much of your Claude plan you've used: t
 
 - **No login, no tokens.** Tokometer reads what Claude Code saves on your Mac. To get fresh numbers it runs `claude -p /usage`, so Claude Code makes the request with its own login. Tokometer never reads a token or connects to anything itself.
 - **One click to the right tab.** Click a session, or its notification, to bring up its window and tab in iTerm2 or Terminal.
-- **Lightweight.** Native SwiftUI, no dependencies. By default it updates only when you open the panel; turn on **Live updates** to keep the menu bar current.
+- **Lightweight.** Native SwiftUI, no dependencies. Usage updates when you open the panel; sessions update as they change.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/sessions-dark.png">
-    <img src="docs/images/sessions-light.png" width="48%" alt="The Tokometer panel open below its menu bar icon on the Sessions tab, listing four Claude Code sessions, each with its folder, state and an open button: one needs input, two are working and one is idle">
+    <img src="docs/images/sessions-light.png" width="48%" alt="The Tokometer panel open below its menu bar icon on the Sessions tab, listing four Claude Code sessions, each with its folder, state, a bell and an open button: one needs input, two are working and one is idle">
   </picture>
   &nbsp;
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/usage-dark.png">
-    <img src="docs/images/usage-light.png" width="48%" alt="The Tokometer panel open below its menu bar icon on the Usage tab, with bars for the 5-hour session limit, the weekly limit and a per-model weekly limit, and below them the settings for showing the percentage, live updates and session notifications">
+    <img src="docs/images/usage-light.png" width="48%" alt="The Tokometer panel open below its menu bar icon on the Usage tab, with bars for the 5-hour session limit, the weekly limit and a per-model weekly limit, and below them the settings for showing the percentage and session notifications">
   </picture>
 </p>
 
@@ -38,6 +38,14 @@ Tokometer isn't notarized by Apple, so macOS blocks it the first time you open i
 - **macOS 14 (Sonoma):** Control-click Tokometer in Applications, choose **Open**, then click **Open** again.
 
 Or clear the quarantine flag from Terminal: `xattr -dr com.apple.quarantine /Applications/Tokometer.app`
+
+Since you're getting past Gatekeeper, check the download first. Each release is built by the release workflow in this repository, which records where it came from, so you can verify it with the [GitHub CLI](https://cli.github.com):
+
+```sh
+gh attestation verify Tokometer-<version>.dmg --repo sidharth-venadan/tokometer
+```
+
+Or compare `shasum -a 256 Tokometer-<version>.dmg` with the SHA-256 in the release notes.
 
 ### Build from source
 
@@ -101,19 +109,26 @@ To hear about one session only, click the bell on its row. Tokometer then notifi
 Settings in the panel:
 
 - **Show percentage**: show the number next to the menu bar icon. Off by default.
-- **Live updates**: re-read the numbers every minute, and fetch new ones every 5 minutes, so the menu bar stays current without opening the panel. Off by default.
 - **Notify when a session needs you**: show a notification when a session starts waiting for you. macOS asks for permission the first time. Off by default.
 
 ## How it works
 
-Claude Code stores your plan usage in `~/.claude.json` (the `cachedUsageUtilization` key), but updates it only when you run `/usage`. So when the saved numbers are more than 5 minutes old, Tokometer runs `claude -p /usage` in the background to update them, then reads the file. It does this when you open the panel, when your Mac wakes, and with **Live updates** on; **Refresh** always does it. The run takes a second or two, uses no model tokens, and doesn't save a session, start your MCP servers or run your hooks. Tokometer skips parsing when the file hasn't changed, and keeps the last good numbers if it catches Claude Code mid-write.
+Claude Code stores your plan usage in `~/.claude.json` (the `cachedUsageUtilization` key), but updates it only when you run `/usage`. So when the saved numbers are more than 5 minutes old, Tokometer runs `claude -p /usage` in the background to update them, then reads the file. It does this when you open the panel and shortly after your Mac wakes; **Refresh** always does it. The run takes a second or two, uses no model tokens, and doesn't save a session, start your MCP servers or run your hooks. Tokometer skips parsing when the file hasn't changed, and keeps the last good numbers if it catches Claude Code mid-write.
 
 For sessions, Claude Code writes a small file for each running session to `~/.claude/sessions/` and updates its status as it works. Tokometer watches that folder, and every 30 seconds drops sessions whose process has ended without removing its file. It opens only the `.json` files there, never the `.key` files beside them, which hold session tokens. To jump to a session, it follows the session's process up to the app it runs in, and asks iTerm2 or Terminal for the tab with the session's TTY.
 
 The footer shows when Claude Code saved the numbers and when Tokometer last checked, and warns in orange if they're more than 10 minutes old or Claude Code couldn't update them. Neither format is a public API, so a Claude Code update could change them. If that happens, please open an issue.
 
+### Privacy and security
+
+Tokometer makes no network connections and sends nothing anywhere. It reads `~/.claude.json` whole, which also holds your account's name and email, but uses only the `cachedUsageUtilization` key. In `~/.claude/sessions/` it opens only the `.json` files.
+
+It isn't sandboxed, because the App Sandbox can't run `claude` ([ADR 0008](specs/adr/0008-refresh-with-claude.md)). It runs the first `claude` it finds in the folders listed under [Troubleshooting](#troubleshooting), or else asks your login shell, which runs your shell startup files. The `claude` it runs gets your environment and, as far as macOS is concerned, Tokometer's permission to control iTerm2 and Terminal. So a program that replaced your `claude` could use that permission. Such a program could already change your shell startup files, so this adds little, but it's worth knowing.
+
+To report a security issue, see [SECURITY.md](SECURITY.md).
+
 > [!NOTE]
-> **Vibecoded, lightly tested.** Code, notes and docs were written by an AI (Claude) in conversation with the author. Tokometer only reads files and runs `claude -p /usage`, so the worst it should do is show wrong numbers. Read what you run. No warranty, no support.
+> **Vibecoded, lightly tested.** Code, notes and docs were written by an AI (Claude) in conversation with the author. Read what you run. No warranty, no support.
 
 ## Troubleshooting
 
@@ -144,7 +159,7 @@ DEVELOPER_DIR=/Library/Developer/CommandLineTools make install
 ```
 Sources/Tokometer/
   TokometerApp.swift     App entry point and menu bar item
-  UsageStore.swift       Loads and refreshes usage, and runs live updates
+  UsageStore.swift       Loads and refreshes usage
   SessionStore.swift     Watches the running sessions
   SessionNotifier.swift  Notifies when a session starts waiting or a watched one finishes
   TerminalFocus.swift    Brings a session's terminal tab to the front

@@ -5,7 +5,7 @@
 
 ## Context
 
-Plan usage is available from claude.ai's private usage endpoint, which needs a browser session cookie. Claude Code also caches the same payload in `~/.claude.json` while it runs. ClaudeUsageBar, a similar app, uses the endpoint with a cookie the user pastes in from DevTools.
+Plan usage is available from claude.ai's private usage endpoint, which needs a browser session cookie. Claude Code also caches the same payload in `~/.claude.json` while it runs. Using it would mean asking the user to paste that cookie in.
 
 ## Decision
 
