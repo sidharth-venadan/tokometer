@@ -12,15 +12,13 @@ final class UsageStore {
     private(set) var isRefreshing = false
     private(set) var refreshError: UsageRefreshError?
 
-    var liveUpdates = UserDefaults.standard.bool(forKey: Settings.liveUpdates) {
-        didSet {
-            UserDefaults.standard.set(liveUpdates, forKey: Settings.liveUpdates)
-            scheduleUpdates()
-        }
-    }
+    /// Hidden from the panel; see specs/adr/0012-hide-live-updates.md.
+    private let liveUpdates = UserDefaults.standard.bool(forKey: Settings.liveUpdates)
 
     /// Older numbers are fetched again when the panel opens or on a live update.
     private static let maxAge: TimeInterval = 5 * 60
+    /// Time for the network to come back after a wake, so the refresh doesn't fail.
+    private static let wakeDelay: Duration = .seconds(10)
     /// Older numbers get a warning in the panel.
     static let staleAge: TimeInterval = 10 * 60
     private let reader = UsageReader()
@@ -40,7 +38,15 @@ final class UsageStore {
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.refresh() }
+            MainActor.assumeIsolated { self?.refreshAfterWake() }
+        }
+    }
+
+    private func refreshAfterWake() {
+        Task {
+            await reload()
+            try? await Task.sleep(for: Self.wakeDelay)
+            await refreshIfNeeded(force: false)
         }
     }
 
@@ -110,8 +116,6 @@ final class UsageStore {
     }
 
     private func scheduleUpdates() {
-        updateTimer?.invalidate()
-        updateTimer = nil
         guard liveUpdates else { return }
         updateTimer = schedule(at: .now.addingTimeInterval(60), every: 60) { $0.refresh() }
     }

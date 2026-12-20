@@ -21,5 +21,6 @@ Design records for Tokometer. The code says *what* it does; these files say *why
 | [0009](adr/0009-waiting-notifications.md) | Notify when a session starts waiting, opt-in | Accepted |
 | [0010](adr/0010-unnotarized-releases.md) | Release an ad-hoc signed disk image, not notarized | Accepted |
 | [0011](adr/0011-watch-a-session.md) | Watch a session with a bell, until turned off | Accepted |
+| [0012](adr/0012-hide-live-updates.md) | Hide Live updates from the panel | Accepted |
 
 To add one, copy the shape of an existing ADR, take the next number and add it to this table. An ADR that's replaced stays, marked *Superseded by NNNN*.

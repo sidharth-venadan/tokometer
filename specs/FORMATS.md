@@ -20,7 +20,7 @@ Windows are 5 hours for `session` and 7 days for `weekly`. The start of a window
 
 ### Spending
 
-Not yet seen with real values. The shapes come from ClaudeUsageBar's parser.
+Not yet seen with real values.
 
 | Field | Meaning |
 |---|---|

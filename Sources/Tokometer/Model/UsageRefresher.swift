@@ -56,8 +56,7 @@ actor UsageRefresher {
         if let known = Self.candidates(home: home).first(where: { isExecutable($0.path) }) {
             return known
         }
-        let shell = getpwuid(getuid())?.pointee.pw_shell.map { String(cString: $0) }
-        guard let shell, isExecutable(shell) else { return nil }
+        guard let shell = Home.shell, isExecutable(shell) else { return nil }
         let result = await ProcessRunner.run(
             URL(fileURLWithPath: shell), arguments: ["-lc", "command -v claude"],
             directory: home, environment: ["HOME": home.path], timeout: .seconds(10),

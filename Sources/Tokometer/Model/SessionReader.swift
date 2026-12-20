@@ -33,7 +33,7 @@ struct SessionReader: Sendable {
         else { return nil }
 
         let state: ClaudeSession.State =
-            switch file.status {
+            switch file.status.flatMap(nonEmpty) {
             case "busy": .working
             case "waiting": .waiting(reason: file.waitingFor.flatMap(nonEmpty))
             case "shell", "idle", nil: .idle

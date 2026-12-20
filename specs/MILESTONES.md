@@ -79,3 +79,15 @@ A bell on each session row for a notification when that session finishes or need
 - Clicking it jumps to the session; it's removed when the session starts working again
 
 Confirmed on a real install: the bell shows on each row, and a "Finished" notification arrives when a watched session goes idle.
+
+## M9: Public release — In progress
+
+A review before making the repository public.
+
+- Releases carry a build provenance attestation and their SHA-256, and the README says how to check them; workflow actions are pinned to commits and kept current by Dependabot
+- `SECURITY.md`, and a README section on what Tokometer reads and runs
+- Live updates hidden from the panel ([ADR 0012](adr/0012-hide-live-updates.md))
+- The home folder is looked up once, since `getpwuid` isn't safe to call from several threads
+- A refresh waits 10 seconds after a wake, so it doesn't fail before the network is back
+- A timed-out `claude` run's SIGKILL goes to its whole process group, like the SIGTERM before it
+- An unknown session status is cleaned like the other strings read from session files
