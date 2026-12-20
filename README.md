@@ -2,13 +2,14 @@
 
 A tiny macOS menu bar app that keeps track of your Claude Code sessions, tells you when they need you, and shows how much of your Claude plan you've used.
 
-- **Every session in one place.** See all your running Claude Code sessions and whether each is working, idle or waiting for you. Click one to open its terminal tab in iTerm2 or Terminal.
+- **Every session in one place.** See all your running Claude Code sessions and whether each is working, idle or waiting for you.
 - **Know when a session needs you.** Get a notification when a session is waiting for your input, such as a tool to approve. Click it to go straight to that session.
 - **Know when a task is done.** Click the bell on a session to be notified when it finishes its task.
 - **Track your Claude usage.** See how much of your 5-hour and weekly limits you've used, when they reset, and whether you're using them faster than they refill.
 
 It's also:
 
+- **One click to the right tab.** Click a session, or its notification, to bring up its window and tab in iTerm2 or Terminal.
 - **No login, no tokens.** Tokometer reads what Claude Code saves on your Mac. To get fresh numbers it runs `claude -p /usage`, so Claude Code makes the request with its own login. Tokometer never reads a token or connects to anything itself.
 - **Lightweight.** Native SwiftUI, no dependencies. Usage updates when you open the panel; sessions update as they change.
 
