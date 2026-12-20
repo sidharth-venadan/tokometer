@@ -2,7 +2,8 @@ import Foundation
 
 /// Runs a process without holding a thread while it runs. Output is read as it arrives,
 /// so a full pipe can't stall the process, and a process still running at its timeout
-/// gets SIGTERM, then SIGKILL.
+/// gets SIGTERM, then SIGKILL. `Process` starts the child in its own process group, and
+/// both signals go to the whole group, reaching anything the child started.
 enum ProcessRunner {
     enum Status: Equatable {
         case exited(Int32)
@@ -60,7 +61,7 @@ enum ProcessRunner {
         timedOut.set()
         process.terminate()
         try? await Task.sleep(for: killDelay)
-        if process.isRunning { kill(process.processIdentifier, SIGKILL) }
+        if process.isRunning { kill(-process.processIdentifier, SIGKILL) }
     }
 }
 
