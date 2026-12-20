@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct UsagePanel: View {
-    @Bindable var store: UsageStore
+    let store: UsageStore
     let sessions: SessionStore
     @Bindable var notifier: SessionNotifier
     @Binding var showPercent: Bool
@@ -127,9 +127,6 @@ struct UsagePanel: View {
             setting(
                 "Show percentage", detail: "Next to the menu bar icon",
                 isOn: $showPercent)
-            setting(
-                "Live updates", detail: "Refresh every minute, not only when opened",
-                isOn: $store.liveUpdates)
             setting(
                 "Notify when a session needs you",
                 detail: "Click the notification to go to its tab",
