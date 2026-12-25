@@ -91,6 +91,6 @@ A review before making the repository public.
 - A refresh waits 10 seconds after a wake, so it doesn't fail before the network is back
 - A timed-out `claude` run's SIGKILL goes to its whole process group, like the SIGTERM before it
 - An unknown session status is cleaned like the other strings read from session files
-- The panel has one clock, stopped while it's closed ([ADR 0013](adr/0013-one-panel-clock.md))
+- The panel loads only while it's open, with one clock ([ADR 0013](adr/0013-load-panel-while-open.md))
 - `claude -p /usage` runs when the Usage tab opens, not every time the panel does ([ADR 0008](adr/0008-refresh-with-claude.md))
 - The menu bar shows the same percentage as the panel; rounding twice could show 1% less

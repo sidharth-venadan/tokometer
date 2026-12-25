@@ -8,20 +8,28 @@ struct UsagePanel: View {
     @State private var refreshes = 0
     /// Opens on Sessions each time, so sessions waiting for the user are seen first.
     @State private var tab = Tab.sessions
-    /// The panel stays loaded after it closes, but is active only while it's open.
-    @Environment(\.appearsActive) private var isOpen
+    /// Either one means the panel is open. A panel that's still on screen stops being active
+    /// when another window takes the keyboard.
+    @Environment(\.appearsActive) private var isActive
+    @State private var isOnScreen = false
 
     enum Tab {
         case usage, sessions
     }
 
     var body: some View {
-        // The panel's only clock; see specs/adr/0013-one-panel-clock.md.
-        TimelineView(.animation(minimumInterval: 30, paused: !isOpen)) { context in
-            panel(now: context.date)
+        // Loaded only while it's open, with one clock; see specs/adr/0013-load-panel-while-open.md.
+        VStack(spacing: 0) {
+            if isActive || isOnScreen {
+                TimelineView(.periodic(from: .now, by: 30)) { context in
+                    panel(now: context.date)
+                }
+            }
         }
-        .onChange(of: isOpen, initial: true) {
-            guard isOpen else { return }
+        .onAppear { isOnScreen = true }
+        .onDisappear { isOnScreen = false }
+        .onChange(of: isActive, initial: true) {
+            guard isActive else { return }
             tab = .sessions
             sessions.reload()
             Task { await store.reload() }
