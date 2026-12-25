@@ -85,7 +85,6 @@ Confirmed on a real install: the bell shows on each row, and a "Finished" notifi
 A review before making the repository public.
 
 - Releases carry a build provenance attestation and their SHA-256, and the README says how to check them; workflow actions are pinned to commits and kept current by Dependabot
-- GitHub's free plan only allows attestations in public repositories, so 1.1.2 has none: make a new release after going public
 - `SECURITY.md`, and a README section on what Tokometer reads and runs
 - Live updates hidden from the panel ([ADR 0012](adr/0012-hide-live-updates.md))
 - A simpler process runner, file decoding and terminal lookup
