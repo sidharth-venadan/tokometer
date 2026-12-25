@@ -7,11 +7,6 @@ extension Double {
     }
 }
 
-extension TimelineSchedule where Self == PeriodicTimelineSchedule {
-    /// How often countdowns and relative times in the panel update.
-    static var textRefresh: Self { .periodic(from: .now, by: 30) }
-}
-
 extension Date {
     /// A short countdown to this date, such as "2h 54m", "5d 3h" or "<1m".
     func countdown(from now: Date) -> String {

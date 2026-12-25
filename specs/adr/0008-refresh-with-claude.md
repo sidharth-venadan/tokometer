@@ -23,7 +23,7 @@ claude -p /usage --no-session-persistence --strict-mcp-config --settings '{"disa
 
 from the home folder, with stdin, stdout and stderr closed and a 30-second timeout, after which it gets SIGTERM and, 2 seconds later, SIGKILL. The flags keep the run out of the transcript history, and stop it from starting the user's MCP servers or hooks.
 
-- It runs when the panel opens, 10 seconds after a wake so the network is back, and on each live update ([0012](0012-hide-live-updates.md)), but only when the saved numbers are over 5 minutes old and the last attempt was also over 5 minutes ago. Refresh always runs it.
+- It runs at launch, when the Usage tab opens, 10 seconds after a wake so the network is back, and on each live update ([0012](0012-hide-live-updates.md)), but only when the saved numbers are over 5 minutes old and the last attempt was also over 5 minutes ago. Refresh always runs it. Opening the panel on Sessions only re-reads the file: a run takes about half a second of CPU time and 165 MB of memory, too much for a look at the sessions.
 - The run still writes a session file for about a second (seen on 2.1.352), named after the home folder. The Sessions tab skips any session whose process descends from Tokometer, so the user's own `claude -p` runs stay listed.
 - `claude` is looked for in `~/.local/bin`, `~/.claude/local`, `/opt/homebrew/bin` and `/usr/local/bin`, then with `command -v claude` in the user's login shell. The path found is kept until it stops being executable, so the shell isn't started on every refresh.
 

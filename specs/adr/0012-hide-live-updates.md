@@ -17,7 +17,7 @@ defaults write io.pixel.tokometer liveUpdates -bool true
 
 ## Consequences
 
-- Usage updates when the panel opens, at launch and after a wake, and on Refresh. The menu bar meter can be a few hours old until then.
+- Usage updates when the Usage tab opens, at launch and after a wake, and on Refresh. The menu bar meter can be a few hours old until then.
 - Fewer runs of `claude`, and fewer writes to `~/.claude.json` while the user's own sessions are writing it too.
 - If users ask for a live meter, bring the toggle back in `UsagePanel`; nothing else needs to change.
 - The README no longer mentions it.

@@ -19,7 +19,7 @@ struct TokometerApp: App {
                 store: store, sessions: sessions, notifier: notifier, showPercent: $showPercent)
         } label: {
             MenuBarLabel(
-                fraction: store.snapshot?.highestFraction.map { ($0 * 100).rounded(.down) / 100 },
+                fraction: store.snapshot?.highestFraction,
                 showPercent: showPercent,
                 waitingCount: sessions.waitingCount)
         }

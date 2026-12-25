@@ -17,7 +17,8 @@ struct SessionReader: Sendable {
                 let file = try? RegularFile(path: url.path, followsLinks: false),
                 let data = file.read(limit: Self.maxFileSize),
                 let (session, processStart) = Self.parse(data),
-                !ProcessCheck.isDescendant(session.pid, of: getpid()),
+                // Skips the app's own `claude -p /usage` runs.
+                !KernelProcess.ancestors(of: session.pid).contains(getpid()),
                 isRunning(session.pid, processStart)
             else { return nil }
             return session
@@ -86,17 +87,12 @@ struct SessionReader: Sendable {
     /// differently from what it holds, since these strings reach notifications.
     static func nonEmpty(_ string: String) -> String? {
         let scalars = string.unicodeScalars.filter {
-            $0.properties.generalCategory != .control && !directionControls.contains($0.value)
+            $0.properties.generalCategory != .control && !$0.properties.isBidiControl
         }
         let cleaned = String(String.UnicodeScalarView(scalars))
             .trimmingCharacters(in: .whitespacesAndNewlines)
         return cleaned.isEmpty ? nil : cleaned
     }
-
-    private static let directionControls: Set<UInt32> = [
-        0x061C, 0x200E, 0x200F, 0x202A, 0x202B, 0x202C, 0x202D, 0x202E, 0x2066, 0x2067,
-        0x2068, 0x2069,
-    ]
 }
 
 enum ProcessCheck {
@@ -116,48 +112,18 @@ enum ProcessCheck {
         // The file records whole seconds.
         return abs(actual.timeIntervalSince(start)) < 2
     }
-
-    /// Tells the app's own `claude -p /usage` runs from the user's sessions.
-    static func isDescendant(_ pid: pid_t, of ancestor: pid_t) -> Bool {
-        var current = pid
-        for _ in 0..<32 {
-            guard current > 1, case .found(let info) = KernelProcess.lookup(current) else {
-                return false
-            }
-            current = info.kp_eproc.e_ppid
-            if current == ancestor { return true }
-        }
-        return false
-    }
 }
 
 // MARK: - File format
 
 private struct SessionFile: Decodable {
-    let pid: Int32?
-    let sessionId: String?
-    let cwd: String?
-    let name: String?
-    let status: String?
-    let waitingFor: String?
-    let startedAt: Double?
-    let statusUpdatedAt: Double?
-    let procStart: String?
-
-    init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: Key.self)
-        pid = container.lenient(.pid)
-        sessionId = container.lenient(.sessionId)
-        cwd = container.lenient(.cwd)
-        name = container.lenient(.name)
-        status = container.lenient(.status)
-        waitingFor = container.lenient(.waitingFor)
-        startedAt = container.lenient(.startedAt)
-        statusUpdatedAt = container.lenient(.statusUpdatedAt)
-        procStart = container.lenient(.procStart)
-    }
-
-    private enum Key: CodingKey {
-        case pid, sessionId, cwd, name, status, waitingFor, startedAt, statusUpdatedAt, procStart
-    }
+    @Lenient var pid: Int32?
+    @Lenient var sessionId: String?
+    @Lenient var cwd: String?
+    @Lenient var name: String?
+    @Lenient var status: String?
+    @Lenient var waitingFor: String?
+    @Lenient var startedAt: Double?
+    @Lenient var statusUpdatedAt: Double?
+    @Lenient var procStart: String?
 }

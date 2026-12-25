@@ -3,6 +3,7 @@ import SwiftUI
 struct SessionList: View {
     let sessions: [ClaudeSession]
     let notifier: SessionNotifier
+    let now: Date
     /// Past this many rows the list scrolls, so the panel stays on screen.
     static let visibleRows = 6
     @State private var rowHeights: [ClaudeSession.ID: CGFloat] = [:]
@@ -15,23 +16,19 @@ struct SessionList: View {
                 Text("Start Claude Code in a terminal to see it here.")
             }
             .frame(maxWidth: .infinity)
-        } else {
-            TimelineView(.textRefresh) { context in
-                if sessions.count > Self.visibleRows {
-                    ScrollView {
-                        rows(now: context.date)
-                            .padding(.horizontal, 6)
-                    }
-                    .padding(.horizontal, -6)
-                    .frame(height: visibleHeight)
-                } else {
-                    rows(now: context.date)
-                }
+        } else if sessions.count > Self.visibleRows {
+            ScrollView {
+                rows
+                    .padding(.horizontal, 6)
             }
+            .padding(.horizontal, -6)
+            .frame(height: visibleHeight)
+        } else {
+            rows
         }
     }
 
-    private func rows(now: Date) -> some View {
+    private var rows: some View {
         VStack(spacing: 0) {
             ForEach(sessions) { session in
                 VStack(spacing: 0) {

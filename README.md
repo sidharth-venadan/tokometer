@@ -11,7 +11,7 @@ It's also:
 
 - **One click to the right tab.** Click a session, or its notification, to bring up its window and tab in iTerm2 or Terminal.
 - **No login, no tokens.** Tokometer reads what Claude Code saves on your Mac. To get fresh numbers it runs `claude -p /usage`, so Claude Code makes the request with its own login. Tokometer never reads a token or connects to anything itself.
-- **Lightweight.** Native SwiftUI, no dependencies. Usage updates when you open the panel; sessions update as they change.
+- **Lightweight.** Native SwiftUI, no dependencies. Usage updates when you open its tab; sessions update as they change.
 
 <p align="center">
   <picture>
@@ -121,7 +121,7 @@ Settings in the panel:
 
 ## How it works
 
-Claude Code stores your plan usage in `~/.claude.json` (the `cachedUsageUtilization` key), but updates it only when you run `/usage`. So when the saved numbers are more than 5 minutes old, Tokometer runs `claude -p /usage` in the background to update them, then reads the file. It does this when you open the panel and shortly after your Mac wakes; **Refresh** always does it. The run takes a second or two, uses no model tokens, and doesn't save a session, start your MCP servers or run your hooks. Tokometer skips parsing when the file hasn't changed, and keeps the last good numbers if it catches Claude Code mid-write.
+Claude Code stores your plan usage in `~/.claude.json` (the `cachedUsageUtilization` key), but updates it only when you run `/usage`. So when the saved numbers are more than 5 minutes old, Tokometer runs `claude -p /usage` in the background to update them, then reads the file. It does this at launch, when you open the **Usage** tab and shortly after your Mac wakes; **Refresh** always does it. The run takes a second or two, uses no model tokens, and doesn't save a session, start your MCP servers or run your hooks. Tokometer keeps the last good numbers if it catches Claude Code mid-write.
 
 For sessions, Claude Code writes a small file for each running session to `~/.claude/sessions/` and updates its status as it works. Tokometer watches that folder, and every 30 seconds drops sessions whose process has ended without removing its file. It opens only the `.json` files there, never the `.key` files beside them, which hold session tokens. To jump to a session, it follows the session's process up to the app it runs in, and asks iTerm2 or Terminal for the tab with the session's TTY.
 
