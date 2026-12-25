@@ -2,26 +2,8 @@ import AppKit
 
 @MainActor
 enum MeterIcon {
-    private struct Key: Hashable {
-        let size: CGFloat
-        let level: Double?
-        let badge: Bool
-    }
-
-    /// Holds at most one image per whole percent, with and without the badge.
-    private static var cache: [Key: NSImage] = [:]
-
     /// `level` runs from 0 to 1; `nil` draws no needle.
     static func image(size: CGFloat, level: Double?, badge: Bool = false) -> NSImage {
-        let key = Key(
-            size: size, level: level.map { ($0 * 100).rounded(.down) / 100 }, badge: badge)
-        if let cached = cache[key] { return cached }
-        let image = draw(size: size, level: key.level, badge: badge)
-        cache[key] = image
-        return image
-    }
-
-    private static func draw(size: CGFloat, level: Double?, badge: Bool) -> NSImage {
         let image = NSImage(size: NSSize(width: size, height: size), flipped: false) { _ in
             NSColor.black.set()
             drawGauge(size: size, level: level)

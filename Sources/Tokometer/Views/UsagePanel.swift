@@ -8,59 +8,62 @@ struct UsagePanel: View {
     @State private var refreshes = 0
     /// Opens on Sessions each time, so sessions waiting for the user are seen first.
     @State private var tab = Tab.sessions
-    @State private var window: ObjectIdentifier?
+    /// The panel stays loaded after it closes, but is active only while it's open.
+    @Environment(\.appearsActive) private var isOpen
 
     enum Tab {
         case usage, sessions
     }
 
     var body: some View {
+        // The panel's only clock; see specs/adr/0013-one-panel-clock.md.
+        TimelineView(.animation(minimumInterval: 30, paused: !isOpen)) { context in
+            panel(now: context.date)
+        }
+        .onChange(of: isOpen, initial: true) {
+            guard isOpen else { return }
+            tab = .sessions
+            sessions.reload()
+            Task { await store.reload() }
+            notifier.checkPermission()
+        }
+        .onChange(of: tab) {
+            if tab == .usage { store.fetch() }
+        }
+    }
+
+    private func panel(now: Date) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             PanelTabs(selection: $tab, waitingCount: sessions.waitingCount)
                 .padding(.bottom, 4)
             switch tab {
             case .usage:
-                content
+                content(now: now)
                 Divider()
                 settings
-                staleWarning
+                staleWarning(now: now)
             case .sessions:
-                SessionList(sessions: sessions.sessions, notifier: notifier)
+                SessionList(sessions: sessions.sessions, notifier: notifier, now: now)
             }
             Divider()
-            bottomBar
+            bottomBar(now: now)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .frame(width: 320)
-        .background(WindowReader { window = $0.map(ObjectIdentifier.init) })
-        // The panel window is reused, so reload each time it's shown.
-        .onReceive(panelDidOpen) { notification in
-            guard let window,
-                (notification.object as AnyObject?).map(ObjectIdentifier.init) == window
-            else { return }
-            tab = .sessions
-            reload()
-            notifier.checkPermission()
-        }
     }
 
-    private let panelDidOpen = NotificationCenter.default
-        .publisher(for: NSWindow.didBecomeKeyNotification)
-
-    private var bottomBar: some View {
+    private func bottomBar(now: Date) -> some View {
         HStack {
-            TimelineView(.textRefresh) { context in
-                Text(statusText(now: context.date))
-            }
-            .font(.caption)
-            .foregroundStyle(.tertiary)
-            .lineLimit(1)
+            Text(statusText(now: now))
+                .font(.caption)
+                .foregroundStyle(.tertiary)
+                .lineLimit(1)
             Spacer()
             HStack(spacing: 12) {
                 Button {
                     refreshes += 1
-                    store.refresh(force: true)
+                    store.fetch(force: true)
                     sessions.reload()
                 } label: {
                     Label("Refresh", systemImage: "arrow.clockwise")
@@ -94,22 +97,17 @@ struct UsagePanel: View {
         }
     }
 
-    private func reload() {
-        store.refresh()
-        sessions.reload()
-    }
-
     @ViewBuilder
-    private var content: some View {
+    private func content(now: Date) -> some View {
         if let snapshot = store.snapshot {
             VStack(spacing: 0) {
                 ForEach(snapshot.limits) { limit in
                     if limit.id != snapshot.limits.first?.id { Divider() }
-                    UsageRow(limit: limit, thresholds: snapshot.thresholds)
+                    UsageRow(limit: limit, thresholds: snapshot.thresholds, now: now)
                 }
                 ForEach(snapshot.spending) { spending in
                     Divider()
-                    SpendingRow(spending: spending, thresholds: snapshot.thresholds)
+                    SpendingRow(spending: spending, thresholds: snapshot.thresholds, now: now)
                 }
             }
         } else if let error = store.error {
@@ -155,17 +153,17 @@ struct UsagePanel: View {
     }
 
     @ViewBuilder
-    private var staleWarning: some View {
-        TimelineView(.textRefresh) { context in
-            if let error = store.refreshError, !store.isRefreshing {
-                warning(error.message, help: error.help)
-            } else if let updatedAt = store.snapshot?.updatedAt,
-                context.date.timeIntervalSince(updatedAt) > UsageStore.staleAge, !store.isRefreshing
-            {
-                warning(
-                    "May be out of date",
-                    help: "Click Refresh to have Claude Code fetch the latest numbers.")
-            }
+    private func staleWarning(now: Date) -> some View {
+        if store.isRefreshing {
+            EmptyView()
+        } else if let error = store.refreshError {
+            warning(error.message, help: error.help)
+        } else if let updatedAt = store.snapshot?.updatedAt,
+            now.timeIntervalSince(updatedAt) > UsageStore.staleAge
+        {
+            warning(
+                "May be out of date",
+                help: "Click Refresh to have Claude Code fetch the latest numbers.")
         }
     }
 
@@ -186,31 +184,6 @@ struct UsagePanel: View {
         guard let updatedAt = store.snapshot?.updatedAt else { return "Checked \(checked)" }
         let updated = updatedAt.formatted(.relative(presentation: .named))
         return "Updated \(updated) · Checked \(checked)"
-    }
-}
-
-/// Reports the window a view is in.
-private struct WindowReader: NSViewRepresentable {
-    let onChange: (NSWindow?) -> Void
-
-    func makeNSView(context: Context) -> NSView { View(onChange: onChange) }
-    func updateNSView(_ view: NSView, context: Context) {}
-
-    private final class View: NSView {
-        let onChange: (NSWindow?) -> Void
-
-        init(onChange: @escaping (NSWindow?) -> Void) {
-            self.onChange = onChange
-            super.init(frame: .zero)
-        }
-
-        required init?(coder: NSCoder) { nil }
-
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            // Not during SwiftUI's own update of the view.
-            DispatchQueue.main.async { [weak self] in self?.onChange(self?.window) }
-        }
     }
 }
 

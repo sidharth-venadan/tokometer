@@ -3,36 +3,35 @@ import SwiftUI
 struct UsageRow: View {
     let limit: UsageLimit
     let thresholds: UsageThresholds
+    let now: Date
 
     var body: some View {
-        TimelineView(.textRefresh) { context in
-            let pace = limit.pace(at: context.date)
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(limit.title)
-                        .fontWeight(.medium)
-                    if let subtitle = limit.subtitle {
-                        Text(subtitle)
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Text(limit.fraction.percentText)
-                        .fontWeight(.medium)
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
+        let pace = limit.pace(at: now)
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(limit.title)
+                    .fontWeight(.medium)
+                if let subtitle = limit.subtitle {
+                    Text(subtitle)
+                        .foregroundStyle(.secondary)
                 }
-
-                UsageBar(fraction: limit.fraction, thresholds: thresholds, pace: pace)
-                    .help(pace.map(Self.paceHelp) ?? "")
-
-                if let resetsAt = limit.resetsAt {
-                    ResetLine(resetsAt: resetsAt, now: context.date)
-                }
+                Spacer()
+                Text(limit.fraction.percentText)
+                    .fontWeight(.medium)
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
             }
-            .padding(.vertical, 10)
-            .accessibilityElement(children: .combine)
-            .accessibilityHint(pace.map(Self.paceHelp) ?? "")
+
+            UsageBar(fraction: limit.fraction, thresholds: thresholds, pace: pace)
+                .help(pace.map(Self.paceHelp) ?? "")
+
+            if let resetsAt = limit.resetsAt {
+                ResetLine(resetsAt: resetsAt, now: now)
+            }
         }
+        .padding(.vertical, 10)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(pace.map(Self.paceHelp) ?? "")
     }
 
     private static func paceHelp(_ pace: Double) -> String {
@@ -43,6 +42,7 @@ struct UsageRow: View {
 struct SpendingRow: View {
     let spending: SpendingLimit
     let thresholds: UsageThresholds
+    let now: Date
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
@@ -58,9 +58,7 @@ struct SpendingRow: View {
             UsageBar(fraction: spending.fraction, thresholds: thresholds, pace: nil)
 
             if let resetsAt = spending.resetsAt {
-                TimelineView(.textRefresh) { context in
-                    ResetLine(resetsAt: resetsAt, now: context.date)
-                }
+                ResetLine(resetsAt: resetsAt, now: now)
             } else if spending.kind == .extraUsage {
                 Text("Monthly cap")
                     .font(.caption)

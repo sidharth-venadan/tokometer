@@ -15,7 +15,7 @@ final class UsageStore {
     /// Hidden from the panel; see specs/adr/0012-hide-live-updates.md.
     private let liveUpdates = UserDefaults.standard.bool(forKey: Settings.liveUpdates)
 
-    /// Older numbers are fetched again when the panel opens or on a live update.
+    /// Older numbers are fetched again when the Usage tab opens or on a live update.
     private static let maxAge: TimeInterval = 5 * 60
     /// Time for the network to come back after a wake, so the refresh doesn't fail.
     private static let wakeDelay: Duration = .seconds(10)
@@ -38,26 +38,22 @@ final class UsageStore {
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.refreshAfterWake() }
+            MainActor.assumeIsolated { self?.refresh(after: Self.wakeDelay) }
         }
     }
 
-    private func refreshAfterWake() {
+    /// Reads the saved numbers, then fetches new ones if they're old.
+    private func refresh(after delay: Duration = .zero) {
         Task {
             await reload()
-            try? await Task.sleep(for: Self.wakeDelay)
-            await refreshIfNeeded(force: false)
+            try? await Task.sleep(for: delay)
+            fetch()
         }
     }
 
-    /// Reads the saved numbers, then has Claude Code fetch new ones if they're old, or
-    /// always when `force` is set. Failed attempts are also retried only once they're old.
-    func refresh(force: Bool = false) {
-        Task { await refreshIfNeeded(force: force) }
-    }
-
-    private func refreshIfNeeded(force: Bool) async {
-        await reload()
+    /// Has Claude Code fetch new numbers if the ones last read are old, or always when
+    /// `force` is set. Failed attempts are also retried only once they're old.
+    func fetch(force: Bool = false) {
         guard !isRefreshing else { return }
         if !force {
             let updatedAt = snapshot?.updatedAt ?? .distantPast
@@ -67,20 +63,23 @@ final class UsageStore {
                     > Self.maxAge
             else { return }
         }
+        // Set right away, so the Usage tab doesn't open with a warning about old numbers.
         isRefreshing = true
         lastRefresh = .now
-        do throws(UsageRefreshError) {
-            try await refresher.refresh()
-            refreshError = nil
-        } catch {
-            refreshError = error
+        Task {
+            do throws(UsageRefreshError) {
+                try await refresher.refresh()
+                refreshError = nil
+            } catch {
+                refreshError = error
+            }
+            await reload()
+            isRefreshing = false
         }
-        isRefreshing = false
-        await reload()
     }
 
-    /// Reads off the main thread. Only the latest read started is shown.
-    private func reload() async {
+    /// Reads the saved numbers off the main thread. Only the latest read started is shown.
+    func reload() async {
         reads += 1
         let read = reads
         let (reader, version) = (reader, lastRead?.version)
