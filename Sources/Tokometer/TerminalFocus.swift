@@ -7,23 +7,21 @@ import Darwin
 enum TerminalFocus {
     static func focus(_ session: ClaudeSession) {
         guard
-            let location = TerminalLocator.locate(
-                pid: session.pid, process: ProcessTree.process, isApp: isRegularApp),
-            let app = NSRunningApplication(processIdentifier: location.app)
+            let app = KernelProcess.ancestors(of: session.pid).lazy
+                .compactMap(NSRunningApplication.init(processIdentifier:))
+                .first(where: { $0.activationPolicy == .regular })
         else {
             NSSound.beep()
             return
         }
-        let source = location.tty.flatMap { script(for: app.bundleIdentifier, tty: $0) }
+        let source = KernelProcess.tty(of: session.pid).flatMap {
+            script(for: app.bundleIdentifier, tty: $0)
+        }
         Task {
             if let source { await run(source) }
             app.unhide()
             app.activate()
         }
-    }
-
-    private static func isRegularApp(_ pid: pid_t) -> Bool {
-        NSRunningApplication(processIdentifier: pid)?.activationPolicy == .regular
     }
 
     /// In `osascript`, because `NSAppleScript` runs only on the main thread and would hold
@@ -35,7 +33,7 @@ enum TerminalFocus {
     }
 
     static func script(for bundleID: String?, tty: String) -> String? {
-        guard TerminalLocator.isTTYPath(tty) else { return nil }
+        guard isTTYPath(tty) else { return nil }
         switch bundleID {
         case "com.googlecode.iterm2":
             return """
@@ -80,55 +78,11 @@ enum TerminalFocus {
             return nil
         }
     }
-}
-
-enum TerminalLocator {
-    struct Process: Equatable {
-        let parent: pid_t
-        let tty: String?
-    }
-
-    /// Walks up from the session's process to the first regular app, which is the
-    /// terminal (or editor) it runs in.
-    static func locate(
-        pid: pid_t, process: (pid_t) -> Process?, isApp: (pid_t) -> Bool
-    ) -> (app: pid_t, tty: String?)? {
-        guard let session = process(pid) else { return nil }
-        var current = session
-        for _ in 0..<32 {
-            let parent = current.parent
-            guard parent > 1 else { return nil }
-            if isApp(parent) { return (parent, session.tty) }
-            guard let next = process(parent) else { return nil }
-            current = next
-        }
-        return nil
-    }
 
     /// Only kernel-reported device paths are put into a script.
     static func isTTYPath(_ path: String) -> Bool {
         guard path.hasPrefix("/dev/tty") else { return false }
         let name = path.dropFirst("/dev/tty".count)
         return !name.isEmpty && name.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) }
-    }
-}
-
-enum ProcessTree {
-    static func process(_ pid: pid_t) -> TerminalLocator.Process? {
-        guard case .found(let info) = KernelProcess.lookup(pid) else { return nil }
-        return .init(parent: info.kp_eproc.e_ppid, tty: ttyPath(info.kp_eproc.e_tdev))
-    }
-
-    static func ttyPath(_ device: dev_t) -> String? {
-        guard device != -1 else { return nil }
-        if let name = devname(device, mode_t(S_IFCHR)).map({ String(cString: $0) }),
-            name != "??"
-        {
-            return "/dev/" + name
-        }
-        // Pseudo-terminals, in case devname can't scan /dev.
-        let major = (device >> 24) & 0xff
-        let minor = device & 0xffffff
-        return major == 16 ? "/dev/ttys" + String(format: "%03d", minor) : nil
     }
 }

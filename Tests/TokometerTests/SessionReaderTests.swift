@@ -135,9 +135,9 @@ struct SessionReaderTests {
     }
 
     @Test func followsParentsToAnAncestor() {
-        #expect(ProcessCheck.isDescendant(getpid(), of: getppid()))
-        #expect(!ProcessCheck.isDescendant(getppid(), of: getpid()))
-        #expect(!ProcessCheck.isDescendant(99_999_999, of: getpid()))
+        #expect(KernelProcess.ancestors(of: getpid()).first == getppid())
+        #expect(!KernelProcess.ancestors(of: getppid()).contains(getpid()))
+        #expect(KernelProcess.ancestors(of: 99_999_999).isEmpty)
     }
 
     /// A session file shaped like the ones Claude Code wrote in December 2026.

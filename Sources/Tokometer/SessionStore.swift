@@ -15,7 +15,6 @@ final class SessionStore {
     private let notifier: SessionNotifier
     @ObservationIgnored private var hasRead = false
     @ObservationIgnored private var watcher: FolderWatcher?
-    @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var isReading = false
     @ObservationIgnored private var readsAgain = false
 
@@ -28,7 +27,6 @@ final class SessionStore {
         }
         timer.tolerance = 5
         RunLoop.main.add(timer, forMode: .common)
-        self.timer = timer
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
         ) { [weak self] _ in

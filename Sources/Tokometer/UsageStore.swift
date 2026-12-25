@@ -26,9 +26,7 @@ final class UsageStore {
     @ObservationIgnored private var lastRefresh: Date?
     @ObservationIgnored private var reads = 0
     /// The last good read, before windows that have reset since are cleared.
-    @ObservationIgnored private var lastRead:
-        (snapshot: UsageSnapshot, version: UsageReader.Version)?
-    @ObservationIgnored private var updateTimer: Timer?
+    @ObservationIgnored private var lastRead: UsageSnapshot?
     @ObservationIgnored private var resetTimer: Timer?
 
     init() {
@@ -83,16 +81,16 @@ final class UsageStore {
     private func reload() async {
         reads += 1
         let read = reads
-        let (reader, version) = (reader, lastRead?.version)
+        let reader = reader
         let result = await Task.detached {
-            Result { () throws(UsageReaderError) in try reader.read(ifChangedFrom: version) }
+            Result { () throws(UsageReaderError) in try reader.read() }
         }.value
         guard read == reads else { return }
 
         checkedAt = .now
         switch result {
         case .success(let new):
-            if let new { lastRead = new }
+            lastRead = new
             error = nil
         case .failure(.noUsageData) where lastRead != nil:
             // Likely caught Claude Code mid-write: keep the last good numbers.
@@ -106,7 +104,7 @@ final class UsageStore {
 
     /// Shows the last read as of now, and updates it again when the next window resets.
     private func showCurrent() {
-        let current = lastRead?.snapshot.asOf(.now)
+        let current = lastRead?.asOf(.now)
         if current != snapshot { snapshot = current }
 
         resetTimer?.invalidate()
@@ -117,7 +115,7 @@ final class UsageStore {
 
     private func scheduleUpdates() {
         guard liveUpdates else { return }
-        updateTimer = schedule(at: .now.addingTimeInterval(60), every: 60) { $0.refresh() }
+        _ = schedule(at: .now.addingTimeInterval(60), every: 60) { $0.refresh() }
     }
 
     private func schedule(
