@@ -38,5 +38,6 @@ jobs:
         run: |
           dmg=$(echo build/Tokometer-*.dmg)
           sha=$(shasum -a 256 "$dmg" | cut -d ' ' -f 1)
-          gh release create "$GITHUB_REF_NAME" "$dmg" --title "$GITHUB_REF_NAME" --generate-notes \
-            --notes "SHA-256 of $(basename "$dmg"): \`$sha\`"
+          notes=$(gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$GITHUB_REF_NAME" --jq .body)
+          printf '%s\n\nSHA-256 of %s: `%s`\n' "$notes" "$(basename "$dmg")" "$sha" > build/notes.md
+          gh release create "$GITHUB_REF_NAME" "$dmg" --title "$GITHUB_REF_NAME" --notes-file build/notes.md
