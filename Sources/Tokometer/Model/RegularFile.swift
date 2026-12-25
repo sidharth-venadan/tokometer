@@ -9,7 +9,6 @@ struct RegularFile {
         case unreadable
     }
 
-    let info: stat
     private let handle: FileHandle
 
     init(path: String, followsLinks: Bool = true) throws(Failure) {
@@ -21,7 +20,6 @@ struct RegularFile {
         guard fstat(descriptor, &info) == 0, info.st_mode & S_IFMT == S_IFREG else {
             throw .unreadable
         }
-        self.info = info
     }
 
     /// Nil if the read fails or the file holds more than `limit` bytes.

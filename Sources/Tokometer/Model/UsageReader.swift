@@ -8,33 +8,19 @@ enum UsageReaderError: Error {
 }
 
 struct UsageReader {
-    /// One version of the file, so an unchanged file isn't parsed again.
-    struct Version: Equatable {
-        fileprivate let inode: UInt64
-        fileprivate let size: Int64
-        fileprivate let modifiedSeconds: Int
-        fileprivate let modifiedNanoseconds: Int
-    }
-
     var url = Home.directory.appendingPathComponent(".claude.json")
 
     private static let maxFileSize = 64 << 20
 
-    /// Reads the usage, or returns `nil` when the file is still at `version`.
-    func read(
-        ifChangedFrom version: Version? = nil
-    ) throws(UsageReaderError) -> (snapshot: UsageSnapshot, version: Version)? {
+    func read() throws(UsageReaderError) -> UsageSnapshot {
         let file: RegularFile
         do {
             file = try RegularFile(path: url.path)
         } catch {
             throw error == .missing ? .configNotFound : .configUnreadable
         }
-        guard file.info.st_size <= Self.maxFileSize else { throw .configUnreadable }
-        let current = Version(file.info)
-        guard current != version else { return nil }
         guard let data = file.read(limit: Self.maxFileSize) else { throw .configUnreadable }
-        return (try Self.parse(data), current)
+        return try Self.parse(data)
     }
 
     /// The format isn't a public API, so anything unexpected in one field drops only that field.
@@ -52,7 +38,7 @@ struct UsageReader {
 
         // Prefer the general list of limits, then the named windows it replaces.
         let listed = (utilization.limits ?? []).compactMap { entry -> UsageLimit? in
-            guard let limit = entry.value, let kind = limit.kind else { return nil }
+            guard let limit = entry.wrappedValue, let kind = limit.kind else { return nil }
             return usageLimit(
                 UsageLimit.Kind(kind), scope: limit.scope?.model?.displayName,
                 percent: limit.percentPrecise ?? limit.percent, resetsAt: limit.resetsAt,
@@ -131,15 +117,6 @@ struct UsageReader {
     }
 }
 
-extension UsageReader.Version {
-    fileprivate init(_ info: stat) {
-        inode = info.st_ino
-        size = info.st_size
-        modifiedSeconds = info.st_mtimespec.tv_sec
-        modifiedNanoseconds = info.st_mtimespec.tv_nsec
-    }
-}
-
 extension UsageLimit.Kind {
     fileprivate init(_ identifier: String) {
         switch identifier {
@@ -153,43 +130,23 @@ extension UsageLimit.Kind {
 // MARK: - Cache format
 
 private struct ClaudeConfig: Decodable {
-    let cachedUsageUtilization: Cache?
+    @Lenient var cachedUsageUtilization: Cache?
 }
 
 private struct Cache: Decodable {
-    let fetchedAtMs: Double?
-    let utilization: Utilization?
-
-    init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: Key.self)
-        fetchedAtMs = container.lenient(.fetchedAtMs)
-        utilization = container.lenient(.utilization)
-    }
-
-    private enum Key: CodingKey { case fetchedAtMs, utilization }
+    @Lenient var fetchedAtMs: Double?
+    @Lenient var utilization: Utilization?
 }
 
 private struct Utilization: Decodable {
-    let limits: [Lenient<Limit>]?
-    let meter: Meter?
-    let fiveHour: Window?
-    let sevenDay: Window?
-    let sevenDayOpus: Window?
-    let sevenDaySonnet: Window?
-    let iguanaNecktie: Credits?
-    let extraUsage: ExtraUsage?
-
-    init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: Key.self)
-        limits = container.lenient(.limits)
-        meter = container.lenient(.meter)
-        fiveHour = container.lenient(.fiveHour)
-        sevenDay = container.lenient(.sevenDay)
-        sevenDayOpus = container.lenient(.sevenDayOpus)
-        sevenDaySonnet = container.lenient(.sevenDaySonnet)
-        iguanaNecktie = container.lenient(.iguanaNecktie)
-        extraUsage = container.lenient(.extraUsage)
-    }
+    @Lenient var limits: [Lenient<Limit>]?
+    @Lenient var meter: Meter?
+    @Lenient var fiveHour: Window?
+    @Lenient var sevenDay: Window?
+    @Lenient var sevenDayOpus: Window?
+    @Lenient var sevenDaySonnet: Window?
+    @Lenient var iguanaNecktie: Credits?
+    @Lenient var extraUsage: ExtraUsage?
 
     var namedWindows: [(UsageLimit.Kind, Window?)] {
         [
@@ -197,47 +154,24 @@ private struct Utilization: Decodable {
             (.other("weekly_opus"), sevenDayOpus), (.other("weekly_sonnet"), sevenDaySonnet),
         ]
     }
-
-    private enum Key: CodingKey {
-        case limits, meter, fiveHour, sevenDay, sevenDayOpus, sevenDaySonnet
-        case iguanaNecktie, extraUsage
-    }
 }
 
 private struct Limit: Decodable {
-    let kind: String?
-    let group: String?
-    let scope: Scope?
-    let percent: Double?
-    let percentPrecise: Double?
-    let resetsAt: String?
-
-    init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: Key.self)
-        kind = try container.decodeIfPresent(String.self, forKey: .kind)
-        group = container.lenient(.group)
-        scope = container.lenient(.scope)
-        percent = try container.decodeIfPresent(Double.self, forKey: .percent)
-        percentPrecise = try container.decodeIfPresent(Double.self, forKey: .percentPrecise)
-        resetsAt = try container.decodeIfPresent(String.self, forKey: .resetsAt)
-    }
-
-    private enum Key: CodingKey { case kind, group, scope, percent, percentPrecise, resetsAt }
+    @Lenient var kind: String?
+    @Lenient var group: String?
+    @Lenient var scope: Scope?
+    @Lenient var percent: Double?
+    @Lenient var percentPrecise: Double?
+    @Lenient var resetsAt: String?
 }
 
 /// What a limit applies to, such as `{"model": {"display_name": "Fable"}}`.
 private struct Scope: Decodable {
-    let model: Model?
-
-    init(from decoder: any Decoder) throws {
-        model = try decoder.container(keyedBy: Key.self).lenient(.model)
-    }
-
     struct Model: Decodable {
         let displayName: String?
     }
 
-    private enum Key: CodingKey { case model }
+    @Lenient var model: Model?
 }
 
 private struct Credits: Decodable {

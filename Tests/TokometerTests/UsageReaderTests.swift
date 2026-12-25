@@ -181,20 +181,7 @@ struct UsageReaderTests {
         let link = try temporaryURL()
         try FileManager.default.createSymbolicLink(at: link, withDestinationURL: file)
 
-        #expect(try UsageReader(url: link).read() != nil)
-    }
-
-    @Test func skipsAnUnchangedFile() throws {
-        let file = try temporaryURL()
-        try legacyFixture.write(to: file)
-        let reader = UsageReader(url: file)
-
-        let first = try #require(try reader.read())
-        #expect(try reader.read(ifChangedFrom: first.version) == nil)
-
-        try currentFixture.write(to: file)
-        let second = try #require(try reader.read(ifChangedFrom: first.version))
-        #expect(second.snapshot.limits.count == 3)
+        #expect(try UsageReader(url: link).read().limits.count == 3)
     }
 
     /// Shaped like the cache Claude Code wrote in December 2026, without account data.
