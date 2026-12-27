@@ -52,6 +52,7 @@ struct SessionReader: Sendable {
         return (session, file.procStart.flatMap(parseProcessStart))
     }
 
+    /// Waiting sessions come first, longest wait on top. The rest are newest first.
     static func sorted(_ sessions: [ClaudeSession]) -> [ClaudeSession] {
         func rank(_ state: ClaudeSession.State) -> Int {
             switch state {
@@ -64,6 +65,9 @@ struct SessionReader: Sendable {
         return sessions.sorted {
             let (left, right) = (rank($0.state), rank($1.state))
             if left != right { return left < right }
+            if $0.needsAttention {
+                return ($0.since ?? .distantFuture) < ($1.since ?? .distantFuture)
+            }
             return ($0.since ?? .distantPast) > ($1.since ?? .distantPast)
         }
     }
