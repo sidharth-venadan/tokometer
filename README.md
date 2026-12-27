@@ -86,7 +86,7 @@ Click the icon to open the panel on **Sessions**, the first tab. **Usage** is ne
 
 Every running Claude Code session, with its name, folder and state:
 
-- **Input needed** (orange): Claude is waiting for you, for example to approve a tool or answer a question. These are listed first.
+- **Input needed** (orange): Claude is waiting for you, for example to approve a tool or answer a question. These are listed first, longest wait on top.
 - **Working** (green): Claude is busy.
 - **Idle** (gray): at the prompt, waiting for your next message.
 

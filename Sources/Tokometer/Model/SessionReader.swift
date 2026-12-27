@@ -52,20 +52,21 @@ struct SessionReader: Sendable {
         return (session, file.procStart.flatMap(parseProcessStart))
     }
 
+    /// Waiting sessions come first, longest wait on top. The rest are newest first.
+    /// A session with no known time goes last in its group.
     static func sorted(_ sessions: [ClaudeSession]) -> [ClaudeSession] {
-        func rank(_ state: ClaudeSession.State) -> Int {
-            switch state {
-            case .waiting: 0
-            case .working: 1
-            case .other: 2
-            case .idle: 3
+        func key(_ session: ClaudeSession) -> (group: Int, order: Double) {
+            let since = session.since?.timeIntervalSince1970
+            let longestFirst = since ?? .infinity
+            let newestFirst = since.map { -$0 } ?? .infinity
+            return switch session.state {
+            case .waiting: (0, longestFirst)
+            case .working: (1, newestFirst)
+            case .other: (2, newestFirst)
+            case .idle: (3, newestFirst)
             }
         }
-        return sessions.sorted {
-            let (left, right) = (rank($0.state), rank($1.state))
-            if left != right { return left < right }
-            return ($0.since ?? .distantPast) > ($1.since ?? .distantPast)
-        }
+        return sessions.sorted { key($0) < key($1) }
     }
 
     /// Parses a process start time like "Mon Dec 14 08:20:30 2026", in UTC.

@@ -87,6 +87,26 @@ struct SessionReaderTests {
         #expect(reader.read().map(\.pid) == [12, 13, 11, 10])
     }
 
+    @Test func putsLongestWaitFirstAndOthersNewestFirst() {
+        func session(_ pid: pid_t, _ state: ClaudeSession.State, since: Double?) -> ClaudeSession {
+            ClaudeSession(
+                id: String(pid), pid: pid, name: nil, folder: nil, state: state,
+                since: since.map { Date(timeIntervalSince1970: $0) })
+        }
+        let sessions = [
+            session(8, .idle, since: nil),
+            session(1, .idle, since: 100),
+            session(2, .waiting(reason: nil), since: nil),
+            session(3, .working, since: 100),
+            session(4, .waiting(reason: "Bash"), since: 300),
+            session(5, .idle, since: 200),
+            session(6, .waiting(reason: nil), since: 100),
+            session(7, .working, since: 200),
+        ]
+
+        #expect(SessionReader.sorted(sessions).map(\.pid) == [6, 4, 2, 7, 3, 5, 1, 8])
+    }
+
     @Test func skipsPipesLinksAndOversizedFiles() throws {
         let folder = try temporaryFolder()
         defer { try? FileManager.default.removeItem(at: folder) }
