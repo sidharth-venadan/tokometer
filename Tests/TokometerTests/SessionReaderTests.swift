@@ -94,6 +94,7 @@ struct SessionReaderTests {
                 since: since.map { Date(timeIntervalSince1970: $0) })
         }
         let sessions = [
+            session(8, .idle, since: nil),
             session(1, .idle, since: 100),
             session(2, .waiting(reason: nil), since: nil),
             session(3, .working, since: 100),
@@ -103,7 +104,7 @@ struct SessionReaderTests {
             session(7, .working, since: 200),
         ]
 
-        #expect(SessionReader.sorted(sessions).map(\.pid) == [6, 4, 2, 7, 3, 5, 1])
+        #expect(SessionReader.sorted(sessions).map(\.pid) == [6, 4, 2, 7, 3, 5, 1, 8])
     }
 
     @Test func skipsPipesLinksAndOversizedFiles() throws {
